@@ -6,14 +6,34 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import com.example.studyguide.utils.isInternetAvailable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.example.studyguide.utils.observeInternetConnection
+import com.example.studyguide.components.OfflineNotice
+import androidx.compose.material3.Button
 
 @Composable
 fun AIStudyToolsScreen() {
+
+    val context = LocalContext.current
+
+    val connectionFlow = remember(context) {
+        observeInternetConnection(context)
+    }
+
+    val isConnected by connectionFlow.collectAsState(
+        initial = isInternetAvailable(context)
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(20.dp)
     ) {
+
         Text(
             text = "AI Study Tools",
             style = MaterialTheme.typography.headlineMedium
@@ -23,5 +43,43 @@ fun AIStudyToolsScreen() {
             text = "Turn your documents into study resources",
             style = MaterialTheme.typography.bodyLarge
         )
+
+        //no internet pop-up
+        Spacer(modifier = Modifier.height(20.dp))
+
+        if (!isConnected) {
+            OfflineNotice()
+        }
+
+        
+
+        //temporary for demo purposes
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Button(
+            onClick = { /* TODO */ },
+            enabled = isConnected,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Generate Summary")
+        }
+
+        Button(
+            onClick = { /* TODO */ },
+            enabled = isConnected,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Generate Study Guide")
+        }
+
+        Button(
+            onClick = { /* TODO */ },
+            enabled = isConnected,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Generate Quiz")
+        }
+
+
     }
 }

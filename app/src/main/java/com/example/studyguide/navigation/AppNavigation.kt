@@ -14,6 +14,7 @@ import com.example.studyguide.screens.AIStudyToolsScreen
 import com.example.studyguide.R
 import androidx.compose.ui.res.painterResource
 
+
 enum class Screen(val route: String, val title: String, val icon: Int) {
     HOME("home", "Home", R.drawable.ic_home),
     FILES("files", "Files", R.drawable.ic_folder),
