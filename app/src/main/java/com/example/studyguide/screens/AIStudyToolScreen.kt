@@ -51,7 +51,7 @@ fun AIStudyToolsScreen() {
             OfflineNotice()
         }
 
-        
+
 
         //temporary for demo purposes
         Spacer(modifier = Modifier.height(20.dp))
