@@ -5,5 +5,5 @@ data class QuizQuestion(
     val questionText: String,
     val answers: List<String>,
     val correctAnswerIndex: Int,
-    val explinationText: String
+    val explanation: String
 )

@@ -1,4 +1,4 @@
-package com.example.studyguide
+package com.example.studyguide.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.example.studyguide.R
 
 private enum class SettingsPage(@get:StringRes val title: Int) {
     Menu(R.string.settings),

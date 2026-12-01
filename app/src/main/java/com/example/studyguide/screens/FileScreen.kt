@@ -60,6 +60,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.collections.orEmpty
+import com.example.studyguide.viewModels.LibraryViewModel
 
 
 private val folderListSaver = listSaver<List<Folder>, Bundle>(
@@ -90,23 +91,27 @@ private val fileListSaver = listSaver<List<StudyFile>, StudyFile>(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FileScreen() {
+fun FileScreen(libraryViewModel: LibraryViewModel) {
     var showDialog by rememberSaveable {mutableStateOf(false) }
     var folderName by rememberSaveable { mutableStateOf("") }
     var showAddMenu by remember { mutableStateOf(false) }
 
     //region List Variables
     //folders list
-    var folders by rememberSaveable(stateSaver = folderListSaver) {
-        mutableStateOf(emptyList<Folder>())
-    }
+//    var folders by rememberSaveable(stateSaver = folderListSaver) {
+//        mutableStateOf(emptyList<Folder>())
+//    }
+    val folders = libraryViewModel.folders
+
     var currentFolderId by rememberSaveable {
         mutableStateOf<String?>(null)
     }
     //files list
-    var files by rememberSaveable(stateSaver = fileListSaver) {
-        mutableStateOf<List<StudyFile>>(emptyList())
-    }
+//    var files by rememberSaveable(stateSaver = fileListSaver) {
+//        mutableStateOf<List<StudyFile>>(emptyList())
+//    }
+    val files = libraryViewModel.files
+
     //endregion
 
     val gridState = rememberSaveable(currentFolderId, saver = LazyGridState.Saver) {
@@ -146,7 +151,7 @@ fun FileScreen() {
                         )
                     }
 
-                    files = files + newFile
+                    libraryViewModel.addFile(newFile)
 
                 } catch(e: Exception) {
                     Toast.makeText(
@@ -330,7 +335,10 @@ fun FileScreen() {
                 Button(
                     enabled = folderName.isNotBlank(),
                     onClick = {
-                        folders = folders + Folder(name = folderName.trim(), parentId = currentFolderId)
+                       libraryViewModel.addFolder(
+                           name = folderName.trim(),
+                           parentId = currentFolderId
+                       )
                         showDialog = false
                     }
                 ) { Text(stringResource(R.string.create_folder)) }

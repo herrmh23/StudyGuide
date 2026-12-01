@@ -14,14 +14,21 @@ import com.example.studyguide.screens.AIStudyToolsScreen
 import com.example.studyguide.R
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import com.example.studyguide.SettingsScreen
+import com.example.studyguide.screens.AIToolScreens.QuizQuestionScreen
+import com.example.studyguide.screens.SettingsScreen
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.studyguide.viewModels.LibraryViewModel
+import com.example.studyguide.viewmodels.LibraryViewModel
 
 
 enum class Screen(val route: String, val title: Int, val icon: Int) {
     HOME("home", R.string.home, R.drawable.ic_home),
     FILES("files", R.string.navigation_files, R.drawable.ic_folder),
     AI_TOOLS("ai_tools", R.string.navigation_ai_tools, R.drawable.ic_ai),
-    SETTINGS("settings", R.string.settings, R.drawable.ic_settings)
+    SETTINGS("settings", R.string.settings, R.drawable.ic_settings),
+
+    //temporary for testing purposes
+    QUIZ("quiz", R.string.settings, R.drawable.ic_chevron),
 }
 
 @Composable
@@ -30,6 +37,14 @@ fun AppNavigation() {
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+
+
+    @Composable
+    fun AppNavigation() {
+        val navController = rememberNavController()
+
+        val libraryViewModel: LibraryViewModel = viewModel()
+    }
 
     Scaffold(
         bottomBar = {
@@ -87,6 +102,11 @@ fun AppNavigation() {
 
             composable(Screen.SETTINGS.route) {
                 SettingsScreen()
+            }
+
+            //temporary for testing purposes
+            composable(Screen.QUIZ.route) {
+                QuizQuestionScreen()
             }
         }
     }
