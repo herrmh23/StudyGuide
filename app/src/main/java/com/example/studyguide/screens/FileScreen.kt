@@ -51,8 +51,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.studyguide.R
-import com.example.studyguide.SettingsPage
-import com.example.studyguide.SettingsScreen
 import com.example.studyguide.components.FileButton
 import com.example.studyguide.components.FolderButton
 import com.example.studyguide.models.Folder
@@ -85,12 +83,16 @@ private val folderListSaver = listSaver<List<Folder>, Bundle>(
     }
 )
 
+private val fileListSaver = listSaver<List<StudyFile>, StudyFile>(
+    save = { it },
+    restore = { it }
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FileScreen() {
     var showDialog by rememberSaveable {mutableStateOf(false) }
     var folderName by rememberSaveable { mutableStateOf("") }
-    var settingsPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     var showAddMenu by remember { mutableStateOf(false) }
 
     //region List Variables
@@ -102,7 +104,7 @@ fun FileScreen() {
         mutableStateOf<String?>(null)
     }
     //files list
-    var files by remember {
+    var files by rememberSaveable(stateSaver = fileListSaver) {
         mutableStateOf<List<StudyFile>>(emptyList())
     }
     //endregion
@@ -158,26 +160,11 @@ fun FileScreen() {
     }
     //endregion
 
-    //BackHandler(enabled = currentFolder != null, onBack = goBack)
-    val goBackFromSettings = {
-        settingsPage = if (settingsPage == SettingsPage.Menu) null else SettingsPage.Menu
-    }
-    BackHandler(enabled = currentFolder != null && settingsPage == null, onBack = goBack)
-    BackHandler(enabled = settingsPage != null, onBack = goBackFromSettings)
+    BackHandler(enabled = currentFolder != null, onBack = goBack)
 
     //filter files by folder
     val shownFiles = files.filter {
         it.parentId == currentFolderId
-    }
-
-    val page = settingsPage
-    if (page != null) {
-        SettingsScreen(
-            page = page,
-            onBack = goBackFromSettings,
-            onOpenPage = { settingsPage = it }
-        )
-        return
     }
 
     Scaffold(
@@ -192,17 +179,6 @@ fun FileScreen() {
                                 contentDescription = stringResource(R.string.back_to_parent)
                             )
                         }
-                    }
-                },
-                actions = {
-                    IconButton(onClick = {
-                        showAddMenu = false
-                        settingsPage = SettingsPage.Menu
-                    }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_settings),
-                            contentDescription = stringResource(R.string.settings)
-                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surface)

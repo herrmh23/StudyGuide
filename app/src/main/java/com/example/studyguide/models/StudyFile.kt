@@ -1,5 +1,6 @@
 package com.example.studyguide.models
 
+import java.io.Serializable
 import java.util.UUID
 
 data class StudyFile(
@@ -8,4 +9,4 @@ data class StudyFile(
     val parentId: String?,                          //id of file's folder
     val filePath: String,                          //location of file
     val mimeType: String                           //type of file
-)
+) : Serializable

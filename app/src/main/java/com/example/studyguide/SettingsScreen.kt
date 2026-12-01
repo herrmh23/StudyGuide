@@ -1,5 +1,6 @@
 package com.example.studyguide
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +26,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -34,7 +39,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-internal enum class SettingsPage(@get:StringRes val title: Int) {
+private enum class SettingsPage(@get:StringRes val title: Int) {
     Menu(R.string.settings),
     Profile(R.string.settings_profile),
     Terms(R.string.settings_terms),
@@ -44,12 +49,12 @@ internal enum class SettingsPage(@get:StringRes val title: Int) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SettingsScreen(
-    page: SettingsPage,
-    onBack: () -> Unit,
-    onOpenPage: (SettingsPage) -> Unit
-) {
+internal fun SettingsScreen() {
+    var page by rememberSaveable { mutableStateOf(SettingsPage.Menu) }
+    val showMenu = { page = SettingsPage.Menu }
     val colors = MaterialTheme.colorScheme
+
+    BackHandler(enabled = page != SettingsPage.Menu, onBack = showMenu)
 
     Scaffold(
         topBar = {
@@ -61,11 +66,13 @@ internal fun SettingsScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_back),
-                            contentDescription = stringResource(R.string.settings_back)
-                        )
+                    if (page != SettingsPage.Menu) {
+                        IconButton(onClick = showMenu) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_back),
+                                contentDescription = stringResource(R.string.settings_back)
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surface)
@@ -86,7 +93,7 @@ internal fun SettingsScreen(
                         SettingsPage.Menu -> {
                             SettingsPage.entries.drop(1).forEach { destination ->
                                 OutlinedCard(
-                                    onClick = { onOpenPage(destination) },
+                                    onClick = { page = destination },
                                     modifier = Modifier.fillMaxWidth(),
                                     colors = CardDefaults.outlinedCardColors(containerColor = colors.surface)
                                 ) {

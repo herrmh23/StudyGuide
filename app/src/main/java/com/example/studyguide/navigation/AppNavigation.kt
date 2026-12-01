@@ -13,12 +13,15 @@ import com.example.studyguide.screens.FileScreen
 import com.example.studyguide.screens.AIStudyToolsScreen
 import com.example.studyguide.R
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import com.example.studyguide.SettingsScreen
 
 
-enum class Screen(val route: String, val title: String, val icon: Int) {
-    HOME("home", "Home", R.drawable.ic_home),
-    FILES("files", "Files", R.drawable.ic_folder),
-    AI_TOOLS("ai_tools", "AI Tools", R.drawable.ic_ai)
+enum class Screen(val route: String, val title: Int, val icon: Int) {
+    HOME("home", R.string.home, R.drawable.ic_home),
+    FILES("files", R.string.navigation_files, R.drawable.ic_folder),
+    AI_TOOLS("ai_tools", R.string.navigation_ai_tools, R.drawable.ic_ai),
+    SETTINGS("settings", R.string.settings, R.drawable.ic_settings)
 }
 
 @Composable
@@ -52,12 +55,12 @@ fun AppNavigation() {
                         icon = {
                             Icon(
                                 painter = painterResource(screen.icon),
-                                contentDescription = screen.title
+                                contentDescription = null
                             )
                         },
 
                         label = {
-                            Text(screen.title)
+                            Text(stringResource(screen.title))
                         }
                     )
                 }
@@ -80,6 +83,10 @@ fun AppNavigation() {
 
             composable(Screen.AI_TOOLS.route) {
                 AIStudyToolsScreen()
+            }
+
+            composable(Screen.SETTINGS.route) {
+                SettingsScreen()
             }
         }
     }
