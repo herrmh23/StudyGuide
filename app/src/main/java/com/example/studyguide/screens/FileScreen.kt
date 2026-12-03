@@ -1,6 +1,5 @@
 package com.example.studyguide.screens
 
-import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -38,7 +37,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,41 +51,13 @@ import androidx.compose.ui.unit.dp
 import com.example.studyguide.R
 import com.example.studyguide.components.FileButton
 import com.example.studyguide.components.FolderButton
-import com.example.studyguide.models.Folder
-import com.example.studyguide.models.StudyFile
+import com.example.studyguide.components.LibraryItemMenu
 import com.example.studyguide.utils.importFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.collections.orEmpty
 import com.example.studyguide.viewModels.LibraryViewModel
 
-
-private val folderListSaver = listSaver<List<Folder>, Bundle>(
-    save = { folders ->
-        folders.map { folder ->
-            Bundle().apply {
-                putString("id", folder.id)
-                putString("name", folder.name)
-                putString("parentId", folder.parentId)
-            }
-        }
-    },
-    restore = { entries ->
-        entries.map { entry ->
-            Folder(
-                id = requireNotNull(entry.getString("id")),
-                name = requireNotNull(entry.getString("name")),
-                parentId = entry.getString("parentId")
-            )
-        }
-    }
-)
-
-private val fileListSaver = listSaver<List<StudyFile>, StudyFile>(
-    save = { it },
-    restore = { it }
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,23 +66,12 @@ fun FileScreen(libraryViewModel: LibraryViewModel) {
     var folderName by rememberSaveable { mutableStateOf("") }
     var showAddMenu by remember { mutableStateOf(false) }
 
-    //region List Variables
-    //folders list
-//    var folders by rememberSaveable(stateSaver = folderListSaver) {
-//        mutableStateOf(emptyList<Folder>())
-//    }
+    var currentFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    var itemId by rememberSaveable { mutableStateOf<String?>(null) }
+    var renameDraft by rememberSaveable { mutableStateOf<String?>(null) }
+    var deleting by remember { mutableStateOf(false) }
     val folders = libraryViewModel.folders
-
-    var currentFolderId by rememberSaveable {
-        mutableStateOf<String?>(null)
-    }
-    //files list
-//    var files by rememberSaveable(stateSaver = fileListSaver) {
-//        mutableStateOf<List<StudyFile>>(emptyList())
-//    }
     val files = libraryViewModel.files
-
-    //endregion
 
     val gridState = rememberSaveable(currentFolderId, saver = LazyGridState.Saver) {
         LazyGridState()
@@ -167,10 +126,6 @@ fun FileScreen(libraryViewModel: LibraryViewModel) {
 
     BackHandler(enabled = currentFolder != null, onBack = goBack)
 
-    //filter files by folder
-    val shownFiles = files.filter {
-        it.parentId == currentFolderId
-    }
 
     Scaffold(
         topBar = {
@@ -280,7 +235,7 @@ fun FileScreen(libraryViewModel: LibraryViewModel) {
                         )
                     }
                 }
-                if (visibleFolders.isEmpty() && shownFiles.isEmpty()) {
+                if (visibleFolders.isEmpty() && visibleFiles.isEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Column(
                             modifier = Modifier
@@ -304,15 +259,39 @@ fun FileScreen(libraryViewModel: LibraryViewModel) {
                     FolderButton(
                         title = folder.name,
                         subtitle = folderCountLabel(foldersByParent[folder.id].orEmpty().size) + " - " + fileCountLabel(filesByParent[folder.id].orEmpty().size),
-                        onClick = { currentFolderId = folder.id }
+                        trailingContent = {
+                            LibraryItemMenu(
+                                name = folder.name,
+                                enabled = !deleting,
+                                onRename = {
+                                    renameDraft = folder.name
+                                    itemId = folder.id
+                                },
+                                onDelete = {
+                                    renameDraft = null
+                                    itemId = folder.id
+                                }
+                            )
+                        },
+                        onClick = { if (!deleting) currentFolderId = folder.id }
                     )
                 }
                 //display files
-                items(shownFiles, key = { it.id }) { file ->
-                    FileButton(
-                        title = file.name
-                    )
-                    //Text(text = file.name)
+                items(visibleFiles, key = { it.id }) { file ->
+                    FileButton(title = file.name) {
+                        LibraryItemMenu(
+                            name = file.name,
+                            enabled = !deleting,
+                            onRename = {
+                                renameDraft = file.name
+                                itemId = file.id
+                            },
+                            onDelete = {
+                                renameDraft = null
+                                itemId = file.id
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -350,6 +329,80 @@ fun FileScreen(libraryViewModel: LibraryViewModel) {
             }
         )
     }
+    val targetId = itemId
+    val targetFolder = targetId?.let(foldersById::get)
+    val targetName = targetFolder?.name ?: files.find { it.id == targetId }?.name
+    if (targetId != null && targetName != null) {
+        val draft = renameDraft
+        val closeDialog = { itemId = null }
+        AlertDialog(
+            onDismissRequest = closeDialog,
+            title = {
+                Text(stringResource(if (draft != null) R.string.rename_item else R.string.delete_item))
+            },
+            text = {
+                if (draft != null) {
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { renameDraft = it },
+                        label = {
+                            Text(stringResource(if (targetFolder != null) R.string.folder_name else R.string.file_name))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                } else {
+                    Text(
+                        stringResource(
+                            if (targetFolder != null) R.string.delete_folder_confirmation
+                            else R.string.delete_file_confirmation,
+                            targetName
+                        )
+                    )
+                }
+            },
+            confirmButton = {
+                if (draft != null) {
+                    Button(
+                        enabled = draft.isNotBlank(),
+                        onClick = {
+                            if (targetFolder != null) {
+                                libraryViewModel.renameFolder(targetId, draft)
+                            } else {
+                                libraryViewModel.renameFile(targetId, draft)
+                            }
+                            closeDialog()
+                        }
+                    ) { Text(stringResource(R.string.rename_item)) }
+                } else {
+                    TextButton(
+                        onClick = {
+                            closeDialog()
+                            deleting = true
+                            scope.launch {
+                                try {
+                                    val deleted = if (targetFolder != null) {
+                                        libraryViewModel.deleteFolder(targetId)
+                                    } else {
+                                        libraryViewModel.deleteFile(targetId)
+                                    }
+                                    if (!deleted) {
+                                        Toast.makeText(context, R.string.delete_item_failed, Toast.LENGTH_LONG).show()
+                                    }
+                                } finally {
+                                    deleting = false
+                                }
+                            }
+                        }
+                    ) { Text(stringResource(R.string.delete_item), color = colors.error) }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = closeDialog) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+
 }
 
 @Composable

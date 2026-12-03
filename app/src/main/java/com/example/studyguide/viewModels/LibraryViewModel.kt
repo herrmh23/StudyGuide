@@ -6,6 +6,12 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.example.studyguide.models.Folder
 import com.example.studyguide.models.StudyFile
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 class LibraryViewModel : ViewModel() {
 
@@ -23,34 +29,71 @@ class LibraryViewModel : ViewModel() {
     }
 
     fun addFile(file: StudyFile) {
-        files = files + file
+        val parentId = file.parentId?.takeIf { id -> folders.any { it.id == id } }
+        files = files + file.copy(parentId = parentId)
     }
 
-    //depth first search to get all child files and files inside sub files
+    fun renameFolder(id: String, name: String) {
+        val newName = name.trim()
+        if (newName.isEmpty()) return
+        folders = folders.map { if (it.id == id) it.copy(name = newName) else it }
+    }
+
+    fun renameFile(id: String, name: String) {
+        val newName = name.trim()
+        if (newName.isEmpty()) return
+        files = files.map { if (it.id == id) it.copy(name = newName) else it }
+    }
+
+    // Finish updating the library even if the screen closes while files are being removed.
+    suspend fun deleteFile(id: String): Boolean = withContext(NonCancellable) {
+        deleteFiles(files.filter { it.id == id })
+    }
+
+    suspend fun deleteFolder(id: String): Boolean = withContext(NonCancellable) {
+        val folderIds = folderTreeIds(id)
+        if (!deleteFiles(files.filter { it.parentId in folderIds })) return@withContext false
+
+        // An import may have finished while the disk operation was in progress.
+        val remainingIds = folderTreeIds(id)
+        if (files.any { it.parentId in remainingIds }) return@withContext false
+        folders = folders.filterNot { it.id in remainingIds }
+        true
+    }
+
     fun getFilesInFolder(folderId: String): List<StudyFile> {
-
-        val collectedFiles = mutableListOf<StudyFile>()
-
-        //collect child files of folder
-        collectedFiles.addAll(
-            files.filter{it.parentId == folderId}
-        )
-
-        //find child subfolders
-        val subfolders = folders.filter{it.parentId == folderId}
-
-        //collect files from each subfolder
-        for(folder in subfolders) {
-            collectedFiles.addAll(
-                getFilesInFolder(folder.id)
-            )
-        }
-
-        return collectedFiles
+        val folderIds = folderTreeIds(folderId)
+        val filesByParent = files.groupBy { it.parentId }
+        return folderIds.flatMap { filesByParent[it].orEmpty() }
     }
 
+    private fun folderTreeIds(rootId: String): Set<String> {
+        val childrenByParent = folders.groupBy { it.parentId }
+        val ids = mutableSetOf<String>()
+        val pending = ArrayDeque(listOf(rootId))
+        while (pending.isNotEmpty()) {
+            val id = pending.removeLast()
+            if (ids.add(id)) {
+                childrenByParent[id].orEmpty().asReversed().forEach { pending.addLast(it.id) }
+            }
+        }
+        return ids
+    }
 
-
-
-
+    private suspend fun deleteFiles(targets: List<StudyFile>): Boolean {
+        val deletedIds = withContext(Dispatchers.IO) {
+            targets.mapNotNull { file ->
+                try {
+                    Files.deleteIfExists(File(file.filePath).toPath())
+                    file.id
+                } catch (_: IOException) {
+                    null
+                } catch (_: SecurityException) {
+                    null
+                }
+            }.toSet()
+        }
+        files = files.filterNot { it.id in deletedIds }
+        return deletedIds.size == targets.size
+    }
 }
