@@ -1,0 +1,75 @@
+package com.example.studyguide.viewModels
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.studyguide.models.AITemplates.Quiz
+import com.example.studyguide.models.StudyFile
+import com.example.studyguide.data.sampleQuiz
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import com.example.studyguide.network.AIService
+import kotlinx.coroutines.CancellationException
+
+class StudyToolsViewModel : ViewModel() {
+
+    var generatedQuiz by mutableStateOf<Quiz?>(null)
+            private set
+
+    var isGenerating by mutableStateOf(false)
+        private set
+
+    var generationError by mutableStateOf<String?>(null)
+
+    private var generationJob : Job? = null
+
+    fun generateQuiz(selectedFiles: List<StudyFile>) {
+
+        if(selectedFiles.isEmpty() || isGenerating) return
+
+        generatedQuiz = null
+        generationError = null
+        isGenerating = true
+
+
+        generationJob = viewModelScope.launch {
+            try {
+                //testing to simultate AI request
+                //delay(3000)
+                generatedQuiz = AIService.generateQuiz(selectedFiles)
+
+                //temp response
+               // generatedQuiz = sampleQuiz
+            } catch(error: CancellationException) {
+
+                throw error
+
+            }catch (error: Exception) {
+
+                generationError = error.message
+                    ?: "Failed to generate quiz"
+
+            } finally {
+
+                isGenerating = false
+
+            }
+        }
+    }
+
+    fun cancelGeneration() {
+        generationJob?.cancel()
+        generationJob = null
+        isGenerating = false
+        generatedQuiz = null
+    }
+
+    fun clearError() {
+        generationError = null
+    }
+
+
+}

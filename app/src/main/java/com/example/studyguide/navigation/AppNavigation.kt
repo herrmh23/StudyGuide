@@ -18,6 +18,7 @@ import com.example.studyguide.screens.AIToolScreens.QuizQuestionScreen
 import com.example.studyguide.screens.SettingsScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.studyguide.viewModels.LibraryViewModel
+import com.example.studyguide.viewModels.StudyToolsViewModel
 
 
 
@@ -38,12 +39,16 @@ fun AppNavigation() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val libraryViewModel: LibraryViewModel = viewModel()
+    val studyToolsViewModel: StudyToolsViewModel = viewModel()
 
 
         Scaffold(
             bottomBar = {
                 NavigationBar {
-                    Screen.entries.forEach { screen ->
+                    Screen.entries
+                        .filter{it != Screen.QUIZ}
+                        .forEach { screen ->
+
 
                         NavigationBarItem(
                             selected = currentRoute == screen.route,
@@ -91,18 +96,32 @@ fun AppNavigation() {
                 }
 
                 composable(Screen.AI_TOOLS.route) {
-                    AIStudyToolsScreen(libraryViewModel = libraryViewModel)
+                    AIStudyToolsScreen(
+                        libraryViewModel = libraryViewModel,
+                        studyToolsViewModel = studyToolsViewModel,
+                        onQuizGenerated = {
+                            navController.navigate(Screen.QUIZ.route) {
+                                launchSingleTop = true
+                            }
+                        }
+                    )
                 }
 
                 composable(Screen.SETTINGS.route) {
                     SettingsScreen()
                 }
 
-
-                //temporary for testing purposes
                 composable(Screen.QUIZ.route) {
-                    QuizQuestionScreen()
+
+                    val quiz = studyToolsViewModel.generatedQuiz
+
+                    if(quiz != null) {
+                        QuizQuestionScreen(quiz = quiz)
+                    } else {
+                        Text("No quiz has been generated.")
+                    }
                 }
+
             }
         }
 }

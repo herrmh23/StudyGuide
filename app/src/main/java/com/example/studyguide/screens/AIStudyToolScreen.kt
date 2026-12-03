@@ -24,10 +24,16 @@ import androidx.compose.foundation.verticalScroll
 import com.example.studyguide.screens.AIToolScreens.MaterialSelectionScreen
 import com.example.studyguide.components.SelectedMaterialCard
 import androidx.compose.ui.Alignment
+import androidx.compose.runtime.LaunchedEffect
+import androidx.activity.compose.BackHandler
+import com.example.studyguide.viewModels.StudyToolsViewModel
+import com.example.studyguide.screens.AIToolScreens.GenerationLoadingScreen
 
 @Composable
 fun AIStudyToolsScreen(
-    libraryViewModel: LibraryViewModel
+    libraryViewModel: LibraryViewModel,
+    studyToolsViewModel: StudyToolsViewModel,
+    onQuizGenerated: () -> Unit
 ) {
 
 
@@ -56,6 +62,70 @@ fun AIStudyToolsScreen(
         initial = isInternetAvailable(context)
     )
 
+    val isGenerating = studyToolsViewModel.isGenerating
+    val generatedQuiz = studyToolsViewModel.generatedQuiz
+
+    var awaitingQuiz by remember {
+        mutableStateOf(false)
+    }
+
+    val generationError = studyToolsViewModel.generationError
+
+    //checks if a quiz is generated and the system is awaiting a quiz
+    LaunchedEffect(generatedQuiz, awaitingQuiz) {
+        if(generatedQuiz != null && awaitingQuiz) {
+            awaitingQuiz = false
+            onQuizGenerated()
+        }
+    }
+
+    if(generationError != null) {
+
+        AlertDialog(
+            onDismissRequest = {
+                awaitingQuiz = false
+                studyToolsViewModel.clearError()
+            },
+            title = {
+                Text("Generation Failed")
+            },
+            text = {
+                Text(generationError)
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        awaitingQuiz = false
+                        studyToolsViewModel.clearError()
+                    }
+                ) {
+                    Text("OK")
+                }
+            }
+        )
+    }
+
+
+    //loading screen
+    if(isGenerating) {
+
+        val cancelGeneration : () -> Unit = {
+            awaitingQuiz = false
+            studyToolsViewModel.cancelGeneration()
+        }
+
+        BackHandler(onBack = cancelGeneration)
+
+        GenerationLoadingScreen(
+            title = "Generating Quiz",
+            description = "Analyzing your learning materials and creating practice questions.",
+            onCancel = cancelGeneration
+        )
+
+        return
+    }
+
+    //material selection conditional
     if (showMaterialSelection) {
 
         MaterialSelectionScreen(
@@ -182,8 +252,11 @@ fun AIStudyToolsScreen(
         }
 
         Button(
-            onClick = { /* TODO */ },
-            enabled = toolsEnabled,
+            onClick = {
+                awaitingQuiz = true
+                studyToolsViewModel.generateQuiz(selectedFiles)
+            },
+            enabled = toolsEnabled && !isGenerating,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Generate Quiz")
