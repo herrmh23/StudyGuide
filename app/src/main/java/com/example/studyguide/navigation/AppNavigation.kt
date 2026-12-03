@@ -18,7 +18,8 @@ import com.example.studyguide.screens.AIToolScreens.QuizQuestionScreen
 import com.example.studyguide.screens.SettingsScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.studyguide.viewModels.LibraryViewModel
-import com.example.studyguide.viewmodels.LibraryViewModel
+
+
 
 
 enum class Screen(val route: String, val title: Int, val icon: Int) {
@@ -44,69 +45,71 @@ fun AppNavigation() {
         val navController = rememberNavController()
 
         val libraryViewModel: LibraryViewModel = viewModel()
-    }
 
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
-                Screen.entries.forEach { screen ->
 
-                    NavigationBarItem(
-                        selected = currentRoute == screen.route,
+        Scaffold(
+            bottomBar = {
+                NavigationBar {
+                    Screen.entries.forEach { screen ->
 
-                        onClick = {
-                            navController.navigate(screen.route) {
-                                popUpTo(
-                                    navController.graph.findStartDestination().id
-                                ) {
-                                    saveState = true
+                        NavigationBarItem(
+                            selected = currentRoute == screen.route,
+
+                            onClick = {
+                                navController.navigate(screen.route) {
+                                    popUpTo(
+                                        navController.graph.findStartDestination().id
+                                    ) {
+                                        saveState = true
+                                    }
+
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
+                            },
 
-                                launchSingleTop = true
-                                restoreState = true
+                            icon = {
+                                Icon(
+                                    painter = painterResource(screen.icon),
+                                    contentDescription = null
+                                )
+                            },
+
+                            label = {
+                                Text(stringResource(screen.title))
                             }
-                        },
-
-                        icon = {
-                            Icon(
-                                painter = painterResource(screen.icon),
-                                contentDescription = null
-                            )
-                        },
-
-                        label = {
-                            Text(stringResource(screen.title))
-                        }
-                    )
+                        )
+                    }
                 }
             }
-        }
-    ) { innerPadding ->
+        ) { innerPadding ->
 
-        NavHost(
-            navController = navController,
-            startDestination = Screen.HOME.route,
-            modifier = Modifier.padding(innerPadding)
-        ) {
-            composable(Screen.HOME.route) {
-                HomeScreen()
-            }
+            NavHost(
+                navController = navController,
+                startDestination = Screen.HOME.route,
+                modifier = Modifier.padding(innerPadding)
+            ) {
+                composable(Screen.HOME.route) {
+                    HomeScreen()
+                }
 
-            composable(Screen.FILES.route) {
-                FileScreen()
-            }
+                composable(Screen.FILES.route) {
+                    FileScreen(libraryViewModel = libraryViewModel)
+                }
 
-            composable(Screen.AI_TOOLS.route) {
-                AIStudyToolsScreen()
-            }
+                composable(Screen.AI_TOOLS.route) {
+                    AIStudyToolsScreen(libraryViewModel = libraryViewModel)
+                }
 
-            composable(Screen.SETTINGS.route) {
-                SettingsScreen()
-            }
+                composable(Screen.SETTINGS.route) {
+                    SettingsScreen()
+                }
 
-            //temporary for testing purposes
-            composable(Screen.QUIZ.route) {
-                QuizQuestionScreen()
+
+                //temporary for testing purposes
+                composable(Screen.QUIZ.route) {
+                    QuizQuestionScreen()
+                }
             }
         }
     }

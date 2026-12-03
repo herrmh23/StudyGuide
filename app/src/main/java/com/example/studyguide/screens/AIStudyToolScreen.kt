@@ -14,16 +14,21 @@ import androidx.compose.runtime.getValue
 import com.example.studyguide.utils.observeInternetConnection
 import com.example.studyguide.components.OfflineNotice
 import androidx.compose.material3.Button
+import com.example.studyguide.viewModels.LibraryViewModel
+import com.example.studyguide.components.MaterialSelectionCard
 
 @Composable
-fun AIStudyToolsScreen() {
+fun AIStudyToolsScreen(
+    libraryViewModel: LibraryViewModel
+) {
 
+
+    val folders = libraryViewModel.folders
+    val files = libraryViewModel.files
     val context = LocalContext.current
-
     val connectionFlow = remember(context) {
         observeInternetConnection(context)
     }
-
     val isConnected by connectionFlow.collectAsState(
         initial = isInternetAvailable(context)
     )
@@ -50,6 +55,16 @@ fun AIStudyToolsScreen() {
         if (!isConnected) {
             OfflineNotice()
         }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        MaterialSelectionCard(
+            selectedCount = 0,
+            onClick = { /* TODO */ }
+        )
+
+        Text("Available folders: ${folders.size}")
+        Text("Available files: ${files.size}")
 
 
 
