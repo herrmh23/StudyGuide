@@ -15,10 +15,20 @@ import androidx.compose.material3.SearchBarDefaults.colors
 import androidx.compose.ui.text.font.FontWeight
 import com.example.studyguide.components.OverviewCard
 import com.example.studyguide.components.RecentFileCard
+import com.example.studyguide.viewModels.LibraryViewModel
+
+
 
 
 @Composable
-    fun HomeScreen() {
+    fun HomeScreen(
+        libraryViewModel: LibraryViewModel
+    ) {
+
+        //shared data
+        val folders = libraryViewModel.folders
+        val files = libraryViewModel.files
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -60,7 +70,7 @@ import com.example.studyguide.components.RecentFileCard
                 //folder count
                OverviewCard (
                    title = "Folders",
-                   count = 8,
+                   count = folders.size,
                    icon = R.drawable.ic_folder,
                    modifier = Modifier.weight(1f)
                )
@@ -68,7 +78,7 @@ import com.example.studyguide.components.RecentFileCard
                 //file count
                 OverviewCard (
                     title = "Files",
-                    count = 16,
+                    count = files.size,
                     icon = R.drawable.ic_document,
                     modifier = Modifier.weight(1f)
                 )
@@ -86,8 +96,12 @@ import com.example.studyguide.components.RecentFileCard
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                RecentFileCard("BinarySearchTree.pdf")
-                RecentFileCard("EigenvaluesAndTheirUse.pdf")
+//                RecentFileCard("BinarySearchTree.pdf")
+//                RecentFileCard("EigenvaluesAndTheirUse.pdf")
+                val fileCount = files.size - 1
+                for(i in 0..4) {
+                    if(fileCount - i >= 0) RecentFileCard(files.get(fileCount - i).name)
+                }
             }
 
         } // end of starter column

@@ -91,7 +91,7 @@ fun AppNavigation() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Screen.HOME.route) {
-                HomeScreen()
+                HomeScreen(libraryViewModel = libraryViewModel)
             }
 
             composable(Screen.FILES.route) {

@@ -35,7 +35,7 @@
     <string name="settings_terms_content">Only import materials you own or have permission to use. You are responsible for managing your materials and keeping copies.</string>
     <string name="settings_terms_availability_title">Availability</string>
     <string name="settings_terms_availability">StudyGuide is provided as is. Features may change over time.</string>
-    <string name="settings_copyright">© 2026 StudyGuide</string>
+    <string name="settings_copyright">© 2026 Mark Herrell - UWGB</string>
     <string name="settings_help_folders_title">Create a folder</string>
     <string name="settings_help_folders">Tap the plus button and choose New Folder. To create a subfolder, open its parent folder first.</string>
     <string name="settings_help_import_title">Import a document</string>
