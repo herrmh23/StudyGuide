@@ -26,8 +26,6 @@ import com.example.studyguide.viewModels.LibraryViewModel
 import com.example.studyguide.viewModels.StudyToolsViewModel
 
 
-
-
 enum class Screen(val route: String, val title: Int, val icon: Int) {
     HOME("home", R.string.home, R.drawable.ic_home),
     FILES("files", R.string.navigation_files, R.drawable.ic_folder),
@@ -47,12 +45,12 @@ fun AppNavigation() {
     val studyToolsViewModel: StudyToolsViewModel = viewModel()
 
 
-        Scaffold(
-            bottomBar = {
-                NavigationBar {
-                    Screen.entries
-                        .filter{it != Screen.QUIZ}
-                        .forEach { screen ->
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                Screen.entries
+                    .filter { it != Screen.QUIZ }
+                    .forEach { screen ->
 
 
                         NavigationBarItem(
@@ -83,60 +81,67 @@ fun AppNavigation() {
                             }
                         )
                     }
-                }
             }
-        ) { innerPadding ->
+        }
+    ) { innerPadding ->
 
-            NavHost(
-                navController = navController,
-                startDestination = Screen.HOME.route,
-                modifier = Modifier.padding(innerPadding)
-            ) {
-                composable(Screen.HOME.route) {
-                    HomeScreen()
-                }
+        NavHost(
+            navController = navController,
+            startDestination = Screen.HOME.route,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable(Screen.HOME.route) {
+                HomeScreen()
+            }
 
-                composable(Screen.FILES.route) {
-                    FileScreen(libraryViewModel = libraryViewModel)
-                }
+            composable(Screen.FILES.route) {
+                FileScreen(libraryViewModel = libraryViewModel)
+            }
 
-                composable(Screen.AI_TOOLS.route) {
-                    AIStudyToolsScreen(
-                        libraryViewModel = libraryViewModel,
-                        studyToolsViewModel = studyToolsViewModel,
-                        onQuizGenerated = {
-                            navController.navigate(Screen.QUIZ.route) {
-                                launchSingleTop = true
-                            }
+            composable(Screen.AI_TOOLS.route) {
+                AIStudyToolsScreen(
+                    libraryViewModel = libraryViewModel,
+                    studyToolsViewModel = studyToolsViewModel,
+                    onQuizGenerated = {
+                        navController.navigate(Screen.QUIZ.route) {
+                            launchSingleTop = true
                         }
-                    )
-                }
+                    }
+                )
+            }
 
-                composable(Screen.SETTINGS.route) {
-                    SettingsScreen()
-                }
+            composable(Screen.SETTINGS.route) {
+                SettingsScreen()
+            }
 
-                composable(Screen.QUIZ.route) {
-                    val quiz = studyToolsViewModel.generatedQuiz
+            composable(Screen.QUIZ.route) {
+                val quiz = studyToolsViewModel.generatedQuiz
 
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        TextButton(
-                            onClick = { navController.popBackStack(Screen.AI_TOOLS.route, inclusive = false) },
-                            modifier = Modifier.align(Alignment.End).padding(horizontal = 12.dp)
-                        ) {
-                            Text(stringResource(R.string.exit_quiz))
-                        }
+                Column(modifier = Modifier.fillMaxSize()) {
+                    TextButton(
+                        onClick = {
+                            navController.popBackStack(
+                                Screen.AI_TOOLS.route,
+                                inclusive = false
+                            )
+                        },
+                        modifier = Modifier
+                            .align(Alignment.End)
+                            .padding(horizontal = 12.dp)
+                    ) {
+                        Text(stringResource(R.string.exit_quiz))
+                    }
 
-                        Box(modifier = Modifier.weight(1f)) {
-                            if (quiz != null) {
-                                QuizQuestionScreen(quiz = quiz)
-                            } else {
-                                Text("No quiz has been generated.")
-                            }
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (quiz != null) {
+                            QuizQuestionScreen(quiz = quiz)
+                        } else {
+                            Text("No quiz has been generated.")
                         }
                     }
                 }
-
             }
+
         }
+    }
 }
