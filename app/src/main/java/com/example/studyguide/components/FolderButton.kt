@@ -27,6 +27,7 @@ import com.example.studyguide.R
 fun FolderButton(
     title: String,
     subtitle: String = "",
+    trailingContent: (@Composable () -> Unit)? = null,
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -66,11 +67,15 @@ fun FolderButton(
                     )
                 }
             }
-            Icon(
-                painter = painterResource(R.drawable.ic_chevron),
-                contentDescription = null,
-                tint = colors.onSurfaceVariant
-            )
+            if (trailingContent == null) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_chevron),
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant
+                )
+            } else {
+                trailingContent()
+            }
         }
     }
 }

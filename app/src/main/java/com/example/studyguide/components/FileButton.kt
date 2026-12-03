@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -26,12 +25,10 @@ import com.example.studyguide.R
 @Composable
 fun FileButton(
     title: String,
-//    subtitle: String = "",
-//    onClick: () -> Unit
+    trailingContent: @Composable () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
     OutlinedCard(
-        //onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.outlinedCardColors(containerColor = colors.surface),
@@ -53,24 +50,12 @@ fun FileButton(
                     tint = colors.onPrimaryContainer
                 )
             }
-            Column(
+            Text(
+                title,
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-//                if (subtitle.isNotEmpty()) {
-//                    Text(
-//                        text = subtitle,
-//                        style = MaterialTheme.typography.bodyMedium,
-//                        color = colors.onSurfaceVariant
-//                    )
-//                }
-            }
-//            Icon(
-//                painter = painterResource(R.drawable.ic_chevron),
-//                contentDescription = null,
-//                tint = colors.onSurfaceVariant
-//            )
+                style = MaterialTheme.typography.titleMedium
+            )
+            trailingContent()
         }
     }
 }
