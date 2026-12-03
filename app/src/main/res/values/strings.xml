@@ -50,4 +50,5 @@
         <item quantity="one">%d file</item>
         <item quantity="other">%d files</item>
     </plurals>
+    <string name="exit_quiz">Exit Quiz</string>
 </resources>

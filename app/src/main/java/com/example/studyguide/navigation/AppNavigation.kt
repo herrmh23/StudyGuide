@@ -1,10 +1,15 @@
 package com.example.studyguide.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.*
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.rememberNavController
@@ -112,13 +117,23 @@ fun AppNavigation() {
                 }
 
                 composable(Screen.QUIZ.route) {
-
                     val quiz = studyToolsViewModel.generatedQuiz
 
-                    if(quiz != null) {
-                        QuizQuestionScreen(quiz = quiz)
-                    } else {
-                        Text("No quiz has been generated.")
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        TextButton(
+                            onClick = { navController.popBackStack(Screen.AI_TOOLS.route, inclusive = false) },
+                            modifier = Modifier.align(Alignment.End).padding(horizontal = 12.dp)
+                        ) {
+                            Text(stringResource(R.string.exit_quiz))
+                        }
+
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (quiz != null) {
+                                QuizQuestionScreen(quiz = quiz)
+                            } else {
+                                Text("No quiz has been generated.")
+                            }
+                        }
                     }
                 }
 
