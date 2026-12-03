@@ -72,6 +72,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             StudyGuideTheme {
+                //Text("Startup text")
                 AppNavigation()
             }
         }

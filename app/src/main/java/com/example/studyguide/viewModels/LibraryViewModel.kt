@@ -26,6 +26,30 @@ class LibraryViewModel : ViewModel() {
         files = files + file
     }
 
+    //depth first search to get all child files and files inside sub files
+    fun getFilesInFolder(folderId: String): List<StudyFile> {
+
+        val collectedFiles = mutableListOf<StudyFile>()
+
+        //collect child files of folder
+        collectedFiles.addAll(
+            files.filter{it.parentId == folderId}
+        )
+
+        //find child subfolders
+        val subfolders = folders.filter{it.parentId == folderId}
+
+        //collect files from each subfolder
+        for(folder in subfolders) {
+            collectedFiles.addAll(
+                getFilesInFolder(folder.id)
+            )
+        }
+
+        return collectedFiles
+    }
+
+
 
 
 

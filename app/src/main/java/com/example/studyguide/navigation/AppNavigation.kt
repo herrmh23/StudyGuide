@@ -35,16 +35,9 @@ enum class Screen(val route: String, val title: Int, val icon: Int) {
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
-
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-
-
-    @Composable
-    fun AppNavigation() {
-        val navController = rememberNavController()
-
-        val libraryViewModel: LibraryViewModel = viewModel()
+    val libraryViewModel: LibraryViewModel = viewModel()
 
 
         Scaffold(
@@ -112,5 +105,4 @@ fun AppNavigation() {
                 }
             }
         }
-    }
 }
