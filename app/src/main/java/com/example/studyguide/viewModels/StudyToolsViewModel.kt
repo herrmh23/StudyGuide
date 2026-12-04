@@ -26,7 +26,7 @@ class StudyToolsViewModel : ViewModel() {
 
     private var generationJob : Job? = null
 
-    fun generateQuiz(selectedFiles: List<StudyFile>) {
+    fun generateQuiz(selectedFiles: List<StudyFile>, questionCount: Int) {
 
         if(selectedFiles.isEmpty() || isGenerating) return
 
@@ -39,7 +39,7 @@ class StudyToolsViewModel : ViewModel() {
             try {
                 //testing to simultate AI request
                 //delay(3000)
-                generatedQuiz = AIService.generateQuiz(selectedFiles)
+                generatedQuiz = AIService.generateQuiz(selectedFiles, questionCount)
 
                 //temp response
                // generatedQuiz = sampleQuiz

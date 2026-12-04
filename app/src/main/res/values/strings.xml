@@ -51,4 +51,7 @@
         <item quantity="other">%d files</item>
     </plurals>
     <string name="exit_quiz">Exit Quiz</string>
+    <string name="generate_quiz">Generate Quiz</string>
+    <string name="quiz_question_count">Number of questions</string>
+    <string name="quiz_question_count_range">Enter a whole number from 1 to %1$d.</string>
 </resources>
