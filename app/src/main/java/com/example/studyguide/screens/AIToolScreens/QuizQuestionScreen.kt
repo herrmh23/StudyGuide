@@ -60,6 +60,10 @@ fun QuizQuestionScreen(quiz: Quiz = sampleQuiz) {
         return
     }
 
+    var showReview by remember(quiz) {
+        mutableStateOf(false)
+    }
+
     val currentQuestion = quiz.questions[currentQuestionIndex]
 
     val isAnswered = selectedAnswers.containsKey(currentQuestionIndex)
@@ -67,6 +71,17 @@ fun QuizQuestionScreen(quiz: Quiz = sampleQuiz) {
     val isFinalQuestion = currentQuestionIndex == numberOfQuestions - 1
 
 
+    //show review at end of quiz
+    if (isSubmitted && showReview) {
+        QuizReviewScreen(
+            quiz = quiz,
+            selectedAnswers = selectedAnswers.toMap(),
+            onBack = {
+                showReview = false
+            }
+        )
+        return
+    }
 
 
     //ui
@@ -230,6 +245,15 @@ fun QuizQuestionScreen(quiz: Quiz = sampleQuiz) {
                 }
             ) {
                 Text("Retake Quiz")
+            }
+
+            OutlinedButton(
+                onClick = {
+                    showReview = true
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Review Answers")
             }
         }
 
