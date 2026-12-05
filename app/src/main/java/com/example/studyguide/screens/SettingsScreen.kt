@@ -183,7 +183,7 @@ private fun ProfileForm(viewModel: ProfileViewModel) {
     val trimmedEmail = email.trim()
     val invalidName = trimmedName.isEmpty()
     val invalidEmail = trimmedEmail.isNotEmpty() && !Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches()
-    val initials = saved.name.split(Regex("\s+")).filter { it.isNotEmpty() }.let { parts ->
+    val initials = saved.name.split(Regex("""\s+""")).filter { it.isNotEmpty() }.let { parts ->
         listOfNotNull(parts.firstOrNull(), parts.lastOrNull()?.takeIf { parts.size > 1 })
             .joinToString("") { it.take(1).uppercase() }
     }
