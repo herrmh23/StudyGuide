@@ -1,5 +1,6 @@
 package com.example.studyguide.screens
 
+import android.util.Patterns
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -14,31 +15,46 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.studyguide.R
+import com.example.studyguide.models.UserProfile
+import com.example.studyguide.viewModels.ProfileViewModel
+import java.io.IOException
+import kotlinx.coroutines.launch
 
 private enum class SettingsPage(@get:StringRes val title: Int) {
     Menu(R.string.settings),
@@ -50,7 +66,7 @@ private enum class SettingsPage(@get:StringRes val title: Int) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SettingsScreen() {
+internal fun SettingsScreen(profileViewModel: ProfileViewModel) {
     var page by rememberSaveable { mutableStateOf(SettingsPage.Menu) }
     val showMenu = { page = SettingsPage.Menu }
     val colors = MaterialTheme.colorScheme
@@ -118,23 +134,7 @@ internal fun SettingsScreen() {
                             }
                         }
                         SettingsPage.Profile -> SettingsCard {
-                            Box(
-                                modifier = Modifier.size(60.dp)
-                                    .background(colors.primaryContainer, CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    stringResource(R.string.settings_profile_initial),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = colors.onPrimaryContainer
-                                )
-                            }
-                            SettingsSection(R.string.settings_profile_name, R.string.settings_profile_role)
-                            Text(
-                                stringResource(R.string.settings_profile_email),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.onSurfaceVariant
-                            )
+                            ProfileForm(profileViewModel)
                         }
                         SettingsPage.Terms -> SettingsCard {
                             SettingsSection(R.string.settings_terms_use_title, R.string.settings_terms_use)
@@ -153,6 +153,120 @@ internal fun SettingsScreen() {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ProfileForm(viewModel: ProfileViewModel) {
+    val savedResult by viewModel.savedProfile.collectAsState()
+    val saved = savedResult?.getOrNull()
+    val colors = MaterialTheme.colorScheme
+
+    if (saved == null) {
+        if (savedResult == null) {
+            CircularProgressIndicator()
+        } else {
+            Text(stringResource(R.string.settings_profile_load_error), color = colors.error)
+        }
+        return
+    }
+
+    var draftName by rememberSaveable { mutableStateOf<String?>(null) }
+    var draftEmail by rememberSaveable { mutableStateOf<String?>(null) }
+    var validate by rememberSaveable { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var saveStatus by remember { mutableStateOf<Int?>(null) }
+    val scope = rememberCoroutineScope()
+    val name = draftName ?: saved.name
+    val email = draftEmail ?: saved.email
+    val trimmedName = name.trim()
+    val trimmedEmail = email.trim()
+    val invalidName = trimmedName.isEmpty()
+    val invalidEmail = trimmedEmail.isNotEmpty() && !Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches()
+    val initials = saved.name.split(Regex("\s+")).filter { it.isNotEmpty() }.let { parts ->
+        listOfNotNull(parts.firstOrNull(), parts.lastOrNull()?.takeIf { parts.size > 1 })
+            .joinToString("") { it.take(1).uppercase() }
+    }
+
+    Box(
+        modifier = Modifier.size(60.dp).background(colors.primaryContainer, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            initials.ifEmpty { stringResource(R.string.settings_profile_initial_placeholder) },
+            style = MaterialTheme.typography.headlineSmall,
+            color = colors.onPrimaryContainer
+        )
+    }
+    Text(
+        stringResource(R.string.settings_profile_local_description),
+        style = MaterialTheme.typography.bodyMedium,
+        color = colors.onSurfaceVariant
+    )
+    OutlinedTextField(
+        value = name,
+        onValueChange = {
+            draftName = it
+            saveStatus = null
+        },
+        label = { Text(stringResource(R.string.settings_profile_full_name)) },
+        isError = validate && invalidName,
+        supportingText = if (validate && invalidName) {
+            { Text(stringResource(R.string.settings_profile_name_error)) }
+        } else null,
+        enabled = !saving,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+        modifier = Modifier.fillMaxWidth()
+    )
+    OutlinedTextField(
+        value = email,
+        onValueChange = {
+            draftEmail = it
+            saveStatus = null
+        },
+        label = { Text(stringResource(R.string.settings_profile_optional_email)) },
+        isError = validate && invalidEmail,
+        supportingText = if (validate && invalidEmail) {
+            { Text(stringResource(R.string.settings_profile_email_error)) }
+        } else null,
+        enabled = !saving,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+        modifier = Modifier.fillMaxWidth()
+    )
+    Button(
+        enabled = !saving,
+        onClick = {
+            validate = true
+            saveStatus = null
+            if (!invalidName && !invalidEmail) {
+                saving = true
+                scope.launch {
+                    try {
+                        viewModel.saveProfile(UserProfile(trimmedName, trimmedEmail))
+                        draftName = trimmedName
+                        draftEmail = trimmedEmail
+                        validate = false
+                        saveStatus = R.string.settings_profile_saved
+                    } catch (_: IOException) {
+                        saveStatus = R.string.settings_profile_save_error
+                    } finally {
+                        saving = false
+                    }
+                }
+            }
+        }
+    ) {
+        Text(stringResource(R.string.settings_profile_save))
+    }
+    saveStatus?.let { message ->
+        Text(
+            stringResource(message),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (message == R.string.settings_profile_save_error) colors.error else colors.onSurface
+        )
     }
 }
 
