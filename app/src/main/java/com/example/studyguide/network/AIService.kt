@@ -1,5 +1,6 @@
 package com.example.studyguide.network
 
+import com.example.studyguide.models.AITemplates.MAX_QUIZ_QUESTIONS
 import com.example.studyguide.models.AITemplates.Quiz
 import com.example.studyguide.models.StudyFile
 import com.google.gson.Gson
@@ -26,11 +27,15 @@ object AIService {
     private val gson = Gson()
 
     suspend fun generateQuiz(
-        selectedFiles: List<StudyFile>
+        selectedFiles: List<StudyFile>,
+        questionCount: Int
     ): Quiz = withContext(Dispatchers.IO) { //moves networking off main UI thread so app still works while quiz is being generated
+
+        require(questionCount in 1..MAX_QUIZ_QUESTIONS)
 
         val requestBody = MultipartBody.Builder() //MultipartBody multiple file to single HTTP request
             .setType(MultipartBody.FORM)
+            .addFormDataPart("question_count", questionCount.toString())
 
         for(studyFile in selectedFiles) {
 
@@ -65,8 +70,12 @@ object AIService {
                 )
             }
 
-            gson.fromJson(responseBody, Quiz::class.java) //converts JSON into quiz format
+            val quiz = gson.fromJson(responseBody, Quiz::class.java)
                 ?: throw Exception("Invalid quiz response")
+            check(quiz.questions.size >= questionCount) {
+                "The server returned ${quiz.questions.size} questions. Try requesting fewer questions."
+            }
+            quiz.copy(questions = quiz.questions.take(questionCount))
         }
     }
 }

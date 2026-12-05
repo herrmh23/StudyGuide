@@ -20,6 +20,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import com.example.studyguide.R
+import com.example.studyguide.models.AITemplates.MAX_QUIZ_QUESTIONS
 import androidx.compose.foundation.verticalScroll
 import com.example.studyguide.screens.AIToolScreens.MaterialSelectionScreen
 import com.example.studyguide.components.SelectedMaterialCard
@@ -68,6 +74,9 @@ fun AIStudyToolsScreen(
     var awaitingQuiz by remember {
         mutableStateOf(false)
     }
+
+    var showQuestionCount by rememberSaveable { mutableStateOf(false) }
+    var questionCountInput by rememberSaveable { mutableStateOf("") }
 
     val generationError = studyToolsViewModel.generationError
 
@@ -143,6 +152,8 @@ fun AIStudyToolsScreen(
         return
     }
 
+    val toolsEnabled = isConnected && selectedFiles.isNotEmpty()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -166,9 +177,6 @@ fun AIStudyToolsScreen(
         if (!isConnected) {
             OfflineNotice()
         }
-
-        val toolsEnabled =
-            isConnected && selectedFiles.isNotEmpty()
 
         Spacer(modifier = Modifier.height(20.dp))
 
@@ -253,15 +261,55 @@ fun AIStudyToolsScreen(
 
         Button(
             onClick = {
-                awaitingQuiz = true
-                studyToolsViewModel.generateQuiz(selectedFiles)
+                questionCountInput = ""
+                showQuestionCount = true
             },
             enabled = toolsEnabled && !isGenerating,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Generate Quiz")
+            Text(stringResource(R.string.generate_quiz))
         }
 
 
     }
+    if (showQuestionCount) {
+        val questionCount = questionCountInput.toIntOrNull()
+            ?.takeIf { it in 1..MAX_QUIZ_QUESTIONS }
+
+        AlertDialog(
+            onDismissRequest = { showQuestionCount = false },
+            title = { Text(stringResource(R.string.quiz_question_count)) },
+            text = {
+                OutlinedTextField(
+                    value = questionCountInput,
+                    onValueChange = { questionCountInput = it },
+                    label = { Text(stringResource(R.string.quiz_question_count)) },
+                    supportingText = {
+                        Text(stringResource(R.string.quiz_question_count_range, MAX_QUIZ_QUESTIONS))
+                    },
+                    isError = questionCountInput.isNotEmpty() && questionCount == null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = toolsEnabled && questionCount != null,
+                    onClick = {
+                        val count = questionCount ?: return@TextButton
+                        showQuestionCount = false
+                        awaitingQuiz = true
+                        studyToolsViewModel.generateQuiz(selectedFiles, count)
+                    }
+                ) { Text(stringResource(R.string.generate_quiz)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showQuestionCount = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
 }
