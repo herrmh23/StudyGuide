@@ -19,6 +19,7 @@ import com.example.studyguide.screens.AIStudyToolsScreen
 import com.example.studyguide.R
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import com.example.studyguide.models.QuizSource
 import com.example.studyguide.screens.AIToolScreens.QuizQuestionScreen
 import com.example.studyguide.screens.SettingsScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -134,7 +135,10 @@ fun AppNavigation() {
 
                     Box(modifier = Modifier.weight(1f)) {
                         if (quiz != null) {
-                            QuizQuestionScreen(quiz = quiz)
+                            QuizQuestionScreen(
+                                quiz = quiz,
+                                canExport = studyToolsViewModel.quizSource == QuizSource.GENERATED
+                            )
                         } else {
                             Text("No quiz has been generated.")
                         }

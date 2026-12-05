@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.studyguide.models.AITemplates.Quiz
+import com.example.studyguide.models.QuizSource
 import com.example.studyguide.models.StudyFile
 import com.example.studyguide.data.sampleQuiz
 import kotlinx.coroutines.Job
@@ -19,6 +20,9 @@ class StudyToolsViewModel : ViewModel() {
     var generatedQuiz by mutableStateOf<Quiz?>(null)
             private set
 
+    var quizSource by mutableStateOf<QuizSource?>(null)
+        private set
+
     var isGenerating by mutableStateOf(false)
         private set
 
@@ -30,7 +34,7 @@ class StudyToolsViewModel : ViewModel() {
 
         if(selectedFiles.isEmpty() || isGenerating) return
 
-        generatedQuiz = null
+        clearQuiz()
         generationError = null
         isGenerating = true
 
@@ -40,6 +44,7 @@ class StudyToolsViewModel : ViewModel() {
                 //testing to simultate AI request
                 //delay(3000)
                 generatedQuiz = AIService.generateQuiz(selectedFiles, questionCount)
+                quizSource = QuizSource.GENERATED
 
                 //temp response
                // generatedQuiz = sampleQuiz
@@ -64,7 +69,12 @@ class StudyToolsViewModel : ViewModel() {
         generationJob?.cancel()
         generationJob = null
         isGenerating = false
+        clearQuiz()
+    }
+
+    private fun clearQuiz() {
         generatedQuiz = null
+        quizSource = null
     }
 
     fun clearError() {
@@ -78,6 +88,7 @@ class StudyToolsViewModel : ViewModel() {
 
         generationError = null
         generatedQuiz = quiz
+        quizSource = QuizSource.IMPORTED
     }
 
 
