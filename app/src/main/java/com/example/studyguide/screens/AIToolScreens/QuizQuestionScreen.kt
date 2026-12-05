@@ -46,7 +46,7 @@ import kotlinx.coroutines.withContext
 import com.example.studyguide.utils.QuizFileManager
 
 @Composable
-fun QuizQuestionScreen(quiz: Quiz = sampleQuiz) {
+fun QuizQuestionScreen(quiz: Quiz = sampleQuiz, canExport: Boolean = false) {
 
 
     //quiz variables
@@ -303,19 +303,20 @@ fun QuizQuestionScreen(quiz: Quiz = sampleQuiz) {
                 Text("Review Answers")
             }
 
-            //Export quiz
-            OutlinedButton(
-                onClick = {
-                    val fileName = quiz.title
-                        .replace(Regex("[^a-zA-Z0-9_-]"), "_")
+            if (canExport) {
+                OutlinedButton(
+                    onClick = {
+                        val fileName = quiz.title
+                            .replace(Regex("[^a-zA-Z0-9_-]"), "_")
 
-                    exportQuizLauncher.launch(
-                        "$fileName.studyquiz"
-                    )
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Export Quiz")
+                        exportQuizLauncher.launch(
+                            "$fileName.studyquiz"
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Export Quiz")
+                }
             }
         }
 
