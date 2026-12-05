@@ -71,5 +71,14 @@ class StudyToolsViewModel : ViewModel() {
         generationError = null
     }
 
+    //loads a shared quiz from teacher
+    //sets the generated quiz to the quiz provided from teacher rather than AI
+    fun loadQuiz(quiz: Quiz) {
+        if(isGenerating) return
+
+        generationError = null
+        generatedQuiz = quiz
+    }
+
 
 }

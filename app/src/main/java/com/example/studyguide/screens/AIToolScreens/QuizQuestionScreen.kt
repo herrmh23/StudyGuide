@@ -35,6 +35,15 @@ import com.example.studyguide.components.QuizAnswerCard
 import com.example.studyguide.components.RecentFileCard
 import com.example.studyguide.data.sampleQuiz
 import com.example.studyguide.models.AITemplates.Quiz
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.example.studyguide.utils.QuizFileManager
 
 @Composable
 fun QuizQuestionScreen(quiz: Quiz = sampleQuiz) {
@@ -69,6 +78,42 @@ fun QuizQuestionScreen(quiz: Quiz = sampleQuiz) {
     val isAnswered = selectedAnswers.containsKey(currentQuestionIndex)
 
     val isFinalQuestion = currentQuestionIndex == numberOfQuestions - 1
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val exportQuizLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.CreateDocument(
+                "application/json"
+            )
+        ) {uri ->
+            if(uri != null) {
+                scope.launch {
+                    try {
+                        withContext(Dispatchers.IO){
+                            QuizFileManager.exportQuiz(
+                                context,
+                                uri,
+                                quiz
+                            )
+                        }
+
+                        Toast.makeText(
+                            context,
+                            "Quiz exported successfully",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } catch (e: Exception) {
+                        Toast.makeText(
+                            context,
+                            "Failed to export quiz",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+        }
 
 
     //show review at end of quiz
@@ -217,7 +262,7 @@ fun QuizQuestionScreen(quiz: Quiz = sampleQuiz) {
             }
 
         } else {
-            // Temporary quiz results
+            // quiz results
             val score = quiz.questions.indices.count { index ->
                 selectedAnswers[index] ==
                         quiz.questions[index].correctAnswerIndex
@@ -237,6 +282,7 @@ fun QuizQuestionScreen(quiz: Quiz = sampleQuiz) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            //retake quiz
             Button(
                 onClick = {
                     currentQuestionIndex = 0
@@ -247,6 +293,7 @@ fun QuizQuestionScreen(quiz: Quiz = sampleQuiz) {
                 Text("Retake Quiz")
             }
 
+            //review quiz
             OutlinedButton(
                 onClick = {
                     showReview = true
@@ -254,6 +301,21 @@ fun QuizQuestionScreen(quiz: Quiz = sampleQuiz) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Review Answers")
+            }
+
+            //Export quiz
+            OutlinedButton(
+                onClick = {
+                    val fileName = quiz.title
+                        .replace(Regex("[^a-zA-Z0-9_-]"), "_")
+
+                    exportQuizLauncher.launch(
+                        "$fileName.studyquiz"
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Export Quiz")
             }
         }
 

@@ -12,6 +12,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.asRequestBody
 import java.io.File
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 object AIService {
@@ -72,6 +73,9 @@ object AIService {
 
             val quiz = gson.fromJson(responseBody, Quiz::class.java)
                 ?: throw Exception("Invalid quiz response")
+
+            quiz.copy(id = UUID.randomUUID().toString())
+
             check(quiz.questions.size >= questionCount) {
                 "The server returned ${quiz.questions.size} questions. Try requesting fewer questions."
             }

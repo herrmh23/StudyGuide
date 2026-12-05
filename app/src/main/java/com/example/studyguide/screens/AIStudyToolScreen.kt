@@ -34,6 +34,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.activity.compose.BackHandler
 import com.example.studyguide.viewModels.StudyToolsViewModel
 import com.example.studyguide.screens.AIToolScreens.GenerationLoadingScreen
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.example.studyguide.utils.QuizFileManager
 
 @Composable
 fun AIStudyToolsScreen(
@@ -80,15 +88,45 @@ fun AIStudyToolsScreen(
 
     val generationError = studyToolsViewModel.generationError
 
+    val scope = rememberCoroutineScope()
+
+    val importQuizLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    try {
+                        val importedQuiz = withContext(Dispatchers.IO) {
+                            QuizFileManager.importQuiz(
+                                context,
+                                uri
+                            )
+                        }
+
+                        studyToolsViewModel.loadQuiz(importedQuiz)
+
+                        onQuizGenerated()
+                    } catch (e: Exception) {
+                        Toast.makeText(
+                            context,
+                            "Invalid or unreadable quiz file",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+        }
+
     //checks if a quiz is generated and the system is awaiting a quiz
     LaunchedEffect(generatedQuiz, awaitingQuiz) {
-        if(generatedQuiz != null && awaitingQuiz) {
+        if (generatedQuiz != null && awaitingQuiz) {
             awaitingQuiz = false
             onQuizGenerated()
         }
     }
 
-    if(generationError != null) {
+    if (generationError != null) {
 
         AlertDialog(
             onDismissRequest = {
@@ -116,9 +154,9 @@ fun AIStudyToolsScreen(
 
 
     //loading screen
-    if(isGenerating) {
+    if (isGenerating) {
 
-        val cancelGeneration : () -> Unit = {
+        val cancelGeneration: () -> Unit = {
             awaitingQuiz = false
             studyToolsViewModel.cancelGeneration()
         }
@@ -239,7 +277,6 @@ fun AIStudyToolsScreen(
 //        Text("Available files: ${files.size}")
 
 
-
         //temporary for demo purposes
         Spacer(modifier = Modifier.height(20.dp))
 
@@ -259,6 +296,7 @@ fun AIStudyToolsScreen(
             Text("Generate Study Guide")
         }
 
+        //generate new AI quiz button
         Button(
             onClick = {
                 questionCountInput = ""
@@ -268,6 +306,17 @@ fun AIStudyToolsScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(stringResource(R.string.generate_quiz))
+        }
+
+        //load premade quiz button
+        OutlinedButton(
+            onClick = {
+                importQuizLauncher.launch(arrayOf("*/*"))
+            },
+            enabled = !isGenerating,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Import Quiz")
         }
 
 
