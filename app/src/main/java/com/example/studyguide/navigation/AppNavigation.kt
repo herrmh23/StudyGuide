@@ -24,6 +24,7 @@ import com.example.studyguide.screens.AIToolScreens.QuizQuestionScreen
 import com.example.studyguide.screens.SettingsScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.studyguide.viewModels.LibraryViewModel
+import com.example.studyguide.viewModels.ProfileViewModel
 import com.example.studyguide.viewModels.StudyToolsViewModel
 
 
@@ -42,6 +43,7 @@ fun AppNavigation() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val profileViewModel: ProfileViewModel = viewModel()
     val libraryViewModel: LibraryViewModel = viewModel()
     val studyToolsViewModel: StudyToolsViewModel = viewModel()
 
@@ -112,7 +114,7 @@ fun AppNavigation() {
             }
 
             composable(Screen.SETTINGS.route) {
-                SettingsScreen()
+                SettingsScreen(profileViewModel = profileViewModel)
             }
 
             composable(Screen.QUIZ.route) {
