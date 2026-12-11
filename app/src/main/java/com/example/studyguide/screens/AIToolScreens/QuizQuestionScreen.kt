@@ -38,15 +38,21 @@ import com.example.studyguide.models.AITemplates.Quiz
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.RememberObserver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.studyguide.utils.QuizFileManager
+import com.example.studyguide.models.AITemplates.QuizResult
+import com.example.studyguide.models.UserProfile
+import com.example.studyguide.utils.QuizResultsFileManager
 
 @Composable
-fun QuizQuestionScreen(quiz: Quiz = sampleQuiz, canExport: Boolean = false) {
+fun QuizQuestionScreen(quiz: Quiz,
+                       userProfile: UserProfile,
+                       canExport: Boolean = false) {
 
 
     //quiz variables
@@ -64,13 +70,17 @@ fun QuizQuestionScreen(quiz: Quiz = sampleQuiz, canExport: Boolean = false) {
 
     val numberOfQuestions = quiz.questions.size
 
-    if(numberOfQuestions == 0) {
+    if (numberOfQuestions == 0) {
         Text("No questions available")
         return
     }
 
     var showReview by remember(quiz) {
         mutableStateOf(false)
+    }
+
+    var quizResult by remember(quiz) {
+        mutableStateOf<QuizResult?>(null)
     }
 
     val currentQuestion = quiz.questions[currentQuestionIndex]
@@ -82,16 +92,17 @@ fun QuizQuestionScreen(quiz: Quiz = sampleQuiz, canExport: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    //export quiz for students
     val exportQuizLauncher =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.CreateDocument(
                 "application/json"
             )
-        ) {uri ->
-            if(uri != null) {
+        ) { uri ->
+            if (uri != null) {
                 scope.launch {
                     try {
-                        withContext(Dispatchers.IO){
+                        withContext(Dispatchers.IO) {
                             QuizFileManager.exportQuiz(
                                 context,
                                 uri,
@@ -115,6 +126,40 @@ fun QuizQuestionScreen(quiz: Quiz = sampleQuiz, canExport: Boolean = false) {
             }
         }
 
+    //export quiz results for teacher
+    val exportResultLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument(
+            "application/json"
+        )
+    ) { uri ->
+        val result = quizResult
+
+        if (uri != null && result != null) {
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        QuizResultsFileManager.exportResult(
+                            context,
+                            uri,
+                            result
+                        )
+                    }
+
+                    Toast.makeText(
+                        context,
+                        "Results exported successfully",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } catch (e: Exception) {
+                    Toast.makeText(
+                        context,
+                        "Failed to export results",
+                        Toast.LENGTH_SHORT
+                    )
+                }
+            }
+        }
+    }
 
     //show review at end of quiz
     if (isSubmitted && showReview) {
@@ -147,7 +192,7 @@ fun QuizQuestionScreen(quiz: Quiz = sampleQuiz, canExport: Boolean = false) {
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
 
-        if(!isSubmitted) {
+        if (!isSubmitted) {
 
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -231,7 +276,7 @@ fun QuizQuestionScreen(quiz: Quiz = sampleQuiz, canExport: Boolean = false) {
                         Text("previous")
                     }
 
-                    if(!isFinalQuestion) {
+                    if (!isFinalQuestion) {
 
                         //next button
                         Button(
@@ -249,6 +294,22 @@ fun QuizQuestionScreen(quiz: Quiz = sampleQuiz, canExport: Boolean = false) {
                         //Submit button
                         Button(
                             onClick = {
+
+                                val finalScore = quiz.questions.indices.count { index ->
+                                    selectedAnswers[index] ==
+                                            quiz.questions[index].correctAnswerIndex
+                                }
+
+                                //save results
+                                quizResult = QuizResult(
+                                    quizId = quiz.id,
+                                    quizTitle = quiz.title,
+                                    studentName = userProfile.name,
+                                    score = finalScore,
+                                    totalQuestions = quiz.questions.size,
+                                    selectedAnsweres = selectedAnswers.toMap()
+                                )
+
                                 isSubmitted = true
                             },
                             enabled = selectedAnswers.size == numberOfQuestions,
@@ -283,14 +344,17 @@ fun QuizQuestionScreen(quiz: Quiz = sampleQuiz, canExport: Boolean = false) {
             Spacer(modifier = Modifier.height(16.dp))
 
             //retake quiz
-            Button(
-                onClick = {
-                    currentQuestionIndex = 0
-                    selectedAnswers.clear()
-                    isSubmitted = false
+            if(canExport) {
+                Button(
+                    onClick = {
+                        currentQuestionIndex = 0
+                        selectedAnswers.clear()
+                        quizResult = null
+                        isSubmitted = false
+                    }
+                ) {
+                    Text("Retake Quiz")
                 }
-            ) {
-                Text("Retake Quiz")
             }
 
             //review quiz
@@ -303,6 +367,8 @@ fun QuizQuestionScreen(quiz: Quiz = sampleQuiz, canExport: Boolean = false) {
                 Text("Review Answers")
             }
 
+
+            //export quiz
             if (canExport) {
                 OutlinedButton(
                     onClick = {
@@ -317,8 +383,29 @@ fun QuizQuestionScreen(quiz: Quiz = sampleQuiz, canExport: Boolean = false) {
                 ) {
                     Text("Export Quiz")
                 }
-            }
-        }
+            } else { //export results
+                OutlinedButton(
+                    onClick = {
+                        quizResult?.let { result ->
+                            val fileName =
+                                "${result.studentName}_${result.quizTitle}"
+                                    .replace(
+                                        Regex("[^a-zA-Z0-9_-]"),
+                                        "_"
+                                    )
 
-    } //end of outer column
+                            exportResultLauncher.launch(
+                                "$fileName.studyresult"
+                            )
+                        }
+                    },
+                    enabled = quizResult != null,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Export Results")
+                }
+            }
+
+        } //end of outer column
+    }
 }

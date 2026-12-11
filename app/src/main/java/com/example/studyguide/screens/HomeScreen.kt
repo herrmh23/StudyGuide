@@ -4,11 +4,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.res.painterResource
 import com.example.studyguide.R
 import androidx.compose.material3.SearchBarDefaults.colors
@@ -16,8 +18,8 @@ import androidx.compose.ui.text.font.FontWeight
 import com.example.studyguide.components.OverviewCard
 import com.example.studyguide.components.RecentFileCard
 import com.example.studyguide.viewModels.LibraryViewModel
-
-
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.ui.res.stringResource
 
 
 @Composable
@@ -96,13 +98,30 @@ import com.example.studyguide.viewModels.LibraryViewModel
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-//                RecentFileCard("BinarySearchTree.pdf")
-//                RecentFileCard("EigenvaluesAndTheirUse.pdf")
                 val fileCount = files.size - 1
                 for(i in 0..4) {
                     if(fileCount - i >= 0) RecentFileCard(files.get(fileCount - i).name)
                 }
             }
+
+
+            //Enter code
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                text = "Join a Class",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+
+
+            OutlinedTextField(
+                label = { Text("Enter Class Code") } ,
+                state = rememberTextFieldState(),
+                lineLimits = TextFieldLineLimits.SingleLine,
+                modifier = Modifier.fillMaxWidth()
+            )
+
 
         } // end of starter column
     }

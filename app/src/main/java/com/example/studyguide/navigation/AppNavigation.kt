@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ import com.example.studyguide.models.QuizSource
 import com.example.studyguide.screens.AIToolScreens.QuizQuestionScreen
 import com.example.studyguide.screens.SettingsScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.studyguide.models.UserProfile
 import com.example.studyguide.viewModels.LibraryViewModel
 import com.example.studyguide.viewModels.ProfileViewModel
 import com.example.studyguide.viewModels.StudyToolsViewModel
@@ -46,6 +48,8 @@ fun AppNavigation() {
     val profileViewModel: ProfileViewModel = viewModel()
     val libraryViewModel: LibraryViewModel = viewModel()
     val studyToolsViewModel: StudyToolsViewModel = viewModel()
+    val savedProfile by profileViewModel.savedProfile.collectAsState()
+    val userProfile = savedProfile?.getOrNull()
 
 
     Scaffold(
@@ -136,13 +140,29 @@ fun AppNavigation() {
                     }
 
                     Box(modifier = Modifier.weight(1f)) {
-                        if (quiz != null) {
-                            QuizQuestionScreen(
-                                quiz = quiz,
-                                canExport = studyToolsViewModel.quizSource == QuizSource.GENERATED
-                            )
-                        } else {
-                            Text("No quiz has been generated.")
+                        val profile = userProfile
+
+                        when {
+                            quiz == null -> {
+                                Text("No quiz has been generated.")
+                            }
+
+                            savedProfile == null -> {
+                                CircularProgressIndicator()
+                            }
+
+                            profile == null -> {
+                                Text("Unable to laod user profile.")
+                            }
+
+                            else -> {
+                                QuizQuestionScreen(
+                                    quiz = quiz,
+                                    userProfile = profile,
+                                    canExport = studyToolsViewModel.quizSource ==
+                                            QuizSource.GENERATED
+                                )
+                            }
                         }
                     }
                 }
