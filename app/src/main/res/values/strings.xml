@@ -48,6 +48,7 @@
     <string name="settings_help_import">Open the folder where you want to save the document. Tap the plus button, choose New File, and select a PDF or plain text file.</string>
     <string name="settings_help_back_title">Go up a folder</string>
     <string name="settings_help_back">Tap the back arrow at the top of the screen to return to the parent folder.</string>
+    <string name ="professor_dashboard">Professor Dashboard</string>
     <plurals name="folder_count">
         <item quantity="one">%d folder</item>
         <item quantity="other">%d folders</item>

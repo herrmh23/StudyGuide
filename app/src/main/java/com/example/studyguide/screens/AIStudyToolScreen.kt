@@ -47,7 +47,8 @@ import com.example.studyguide.utils.QuizFileManager
 fun AIStudyToolsScreen(
     libraryViewModel: LibraryViewModel,
     studyToolsViewModel: StudyToolsViewModel,
-    onQuizGenerated: () -> Unit
+    onQuizGenerated: () -> Unit,
+    onProfessorDashboard: () -> Unit
 ) {
 
 
@@ -319,8 +320,15 @@ fun AIStudyToolsScreen(
             Text("Import Quiz")
         }
 
-
+        //professor dashboard
+        OutlinedButton(
+            onClick = onProfessorDashboard,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Professor Dashbaord")
+        }
     }
+
     if (showQuestionCount) {
         val questionCount = questionCountInput.toIntOrNull()
             ?.takeIf { it in 1..MAX_QUIZ_QUESTIONS }
