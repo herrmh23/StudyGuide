@@ -57,12 +57,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.studyguide.viewModels.LibraryViewModel
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.CancellationException
 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FileScreen(libraryViewModel: LibraryViewModel) {
-    var showDialog by rememberSaveable {mutableStateOf(false) }
+fun FileScreen(libraryViewModel: LibraryViewModel,
+               onFileSelected: (String) -> Unit) {
+    var showDialog by rememberSaveable { mutableStateOf(false) }
     var folderName by rememberSaveable { mutableStateOf("") }
     var showAddMenu by remember { mutableStateOf(false) }
 
@@ -80,7 +84,7 @@ fun FileScreen(libraryViewModel: LibraryViewModel) {
     val foldersByParent = folders.groupBy { it.parentId }
     val currentFolder = currentFolderId?.let(foldersById::get)
     val visibleFolders = foldersByParent[currentFolderId].orEmpty()
-    val filesByParent = files.groupBy{ (it.parentId)}
+    val filesByParent = files.groupBy { (it.parentId) }
     val visibleFiles = filesByParent[currentFolderId].orEmpty()
     val goBack = { currentFolderId = currentFolder?.parentId }
     val openCreateDialog = {
@@ -94,35 +98,85 @@ fun FileScreen(libraryViewModel: LibraryViewModel) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val filePicker = rememberLauncherForActivityResult( //allows app to launch another android service
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri -> //file id
-        if(uri != null) { //if a file is picked
-            val parentId = currentFolderId
+    val filePicker =
+        rememberLauncherForActivityResult( //allows app to launch another android service
+            contract = ActivityResultContracts.OpenMultipleDocuments()
+        ) { uris -> //file id
+            if (uris.isNotEmpty()) { //if a file is picked
+                val parentId = currentFolderId
 
-            scope.launch {
-                try {
-                    val newFile = withContext(Dispatchers.IO){
-                        importFile(
-                            context = context,
-                            uri = uri,
-                            parentId = parentId
-                        )
+                scope.launch {
+                    var importedCount = 0
+                    var failedCount = 0
+
+                    for (uri in uris) {
+                        try {
+                            val newFile = withContext(Dispatchers.IO) {
+                                importFile(
+                                    context = context,
+                                    uri = uri,
+                                    parentId = parentId
+                                )
+                            }
+
+                            libraryViewModel.addFile(newFile)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            failedCount++
+                        }
                     }
 
-                    libraryViewModel.addFile(newFile)
-
-                } catch(e: Exception) {
                     Toast.makeText(
                         context,
-                        "Unable to import file",
+                        "Imported: $importedCount | Failed: $failedCount",
                         Toast.LENGTH_SHORT
                     ).show()
                 }
             }
         }
-    }
     //endregion
+
+    if (libraryViewModel.isLoading) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+
+    val storageError = libraryViewModel.storageError
+
+    if (storageError != null) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(storageError)
+
+            Button(
+                onClick = {
+                    libraryViewModel.retryStorage()
+                }
+            ) {
+                Text("Retry")
+            }
+        }
+        return
+    }
+
+    LaunchedEffect(folders, currentFolderId) {
+        if (currentFolderId != null &&
+            folders.none { it.id == currentFolderId }
+        ) {
+            currentFolderId = null
+        }
+    }
 
     BackHandler(enabled = currentFolder != null, onBack = goBack)
 
@@ -159,10 +213,10 @@ fun FileScreen(libraryViewModel: LibraryViewModel) {
 
                 DropdownMenu(
                     expanded = showAddMenu,
-                    onDismissRequest = {showAddMenu = false}
+                    onDismissRequest = { showAddMenu = false }
                 ) {
                     DropdownMenuItem(
-                        text = {Text("New Folder")},
+                        text = { Text("New Folder") },
                         onClick = {
                             showAddMenu = false
                             folderName = ""
@@ -171,7 +225,7 @@ fun FileScreen(libraryViewModel: LibraryViewModel) {
                     )
 
                     DropdownMenuItem(
-                        text = {Text("New File")},
+                        text = { Text("New File") },
                         onClick = {
                             showAddMenu = false
 
@@ -199,7 +253,12 @@ fun FileScreen(libraryViewModel: LibraryViewModel) {
                 modifier = Modifier
                     .widthIn(max = 1040.dp)
                     .fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, top = 24.dp, end = 20.dp, bottom = 88.dp),
+                contentPadding = PaddingValues(
+                    start = 20.dp,
+                    top = 24.dp,
+                    end = 20.dp,
+                    bottom = 88.dp
+                ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -209,10 +268,12 @@ fun FileScreen(libraryViewModel: LibraryViewModel) {
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         if (currentFolder != null) {
-                            val ancestors = generateSequence(currentFolder.parentId?.let(foldersById::get)) {
-                                it.parentId?.let(foldersById::get)
-                            }.toList().asReversed()
-                            val path = listOf(stringResource(R.string.home)) + ancestors.map { it.name }
+                            val ancestors =
+                                generateSequence(currentFolder.parentId?.let(foldersById::get)) {
+                                    it.parentId?.let(foldersById::get)
+                                }.toList().asReversed()
+                            val path =
+                                listOf(stringResource(R.string.home)) + ancestors.map { it.name }
                             Text(
                                 text = path.joinToString(" / "),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -220,7 +281,8 @@ fun FileScreen(libraryViewModel: LibraryViewModel) {
                             )
                         }
                         Text(
-                            text = currentFolder?.name ?: stringResource(R.string.learning_materials),
+                            text = currentFolder?.name
+                                ?: stringResource(R.string.learning_materials),
                             modifier = Modifier.semantics { heading() },
                             style = MaterialTheme.typography.headlineMedium
                         )
@@ -258,7 +320,9 @@ fun FileScreen(libraryViewModel: LibraryViewModel) {
                 items(visibleFolders, key = { it.id }) { folder ->
                     FolderButton(
                         title = folder.name,
-                        subtitle = folderCountLabel(foldersByParent[folder.id].orEmpty().size) + " - " + fileCountLabel(filesByParent[folder.id].orEmpty().size),
+                        subtitle = folderCountLabel(foldersByParent[folder.id].orEmpty().size) + " - " + fileCountLabel(
+                            filesByParent[folder.id].orEmpty().size
+                        ),
                         trailingContent = {
                             LibraryItemMenu(
                                 name = folder.name,
@@ -278,7 +342,14 @@ fun FileScreen(libraryViewModel: LibraryViewModel) {
                 }
                 //display files
                 items(visibleFiles, key = { it.id }) { file ->
-                    FileButton(title = file.name) {
+                    FileButton(
+                        title = file.name,
+                        onClick = {
+                            if(!deleting) {
+                                onFileSelected(file.id)
+                            }
+                        }
+                    ) {
                         LibraryItemMenu(
                             name = file.name,
                             enabled = !deleting,
@@ -314,10 +385,10 @@ fun FileScreen(libraryViewModel: LibraryViewModel) {
                 Button(
                     enabled = folderName.isNotBlank(),
                     onClick = {
-                       libraryViewModel.addFolder(
-                           name = folderName.trim(),
-                           parentId = currentFolderId
-                       )
+                        libraryViewModel.addFolder(
+                            name = folderName.trim(),
+                            parentId = currentFolderId
+                        )
                         showDialog = false
                     }
                 ) { Text(stringResource(R.string.create_folder)) }
@@ -387,7 +458,11 @@ fun FileScreen(libraryViewModel: LibraryViewModel) {
                                         libraryViewModel.deleteFile(targetId)
                                     }
                                     if (!deleted) {
-                                        Toast.makeText(context, R.string.delete_item_failed, Toast.LENGTH_LONG).show()
+                                        Toast.makeText(
+                                            context,
+                                            R.string.delete_item_failed,
+                                            Toast.LENGTH_LONG
+                                        ).show()
                                     }
                                 } finally {
                                     deleting = false

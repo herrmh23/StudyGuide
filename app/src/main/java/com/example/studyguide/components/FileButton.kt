@@ -21,15 +21,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.studyguide.R
+import androidx.compose.foundation.clickable
 
 @Composable
 fun FileButton(
     title: String,
+    onClick: (() -> Unit)? = null,
     trailingContent: @Composable () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
     OutlinedCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(
+            if(onClick != null) {
+                Modifier.clickable{onClick.invoke()}
+            } else {
+                Modifier
+            }
+        ),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.outlinedCardColors(containerColor = colors.surface),
         border = BorderStroke(1.dp, colors.outline)

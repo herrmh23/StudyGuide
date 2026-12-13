@@ -1,9 +1,11 @@
 package com.example.studyguide.navigation
 
+import android.graphics.Paint
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -34,6 +36,7 @@ import com.example.studyguide.viewModels.LibraryViewModel
 import com.example.studyguide.viewModels.ProfileViewModel
 import com.example.studyguide.viewModels.QuizResultsViewModel
 import com.example.studyguide.viewModels.StudyToolsViewModel
+import com.example.studyguide.screens.FileViewerScreen
 
 
 
@@ -50,7 +53,9 @@ enum class Screen(val route: String, val title: Int, val icon: Int) {
     //for some reason this is still in use
     QUIZ("quiz", R.string.settings, R.drawable.ic_chevron),
 
-    QUIZ_RESULTS("quiz_results", R.string.quiz_results,R.drawable.ic_professor )
+    QUIZ_RESULTS("quiz_results", R.string.quiz_results,R.drawable.ic_professor ),
+
+    FILE_VIEWER("file_viewer", R.string.navigation_files, R.drawable.ic_document)
 }
 
 @Composable
@@ -70,40 +75,46 @@ fun AppNavigation() {
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                Screen.entries
-                    .filter { it != Screen.QUIZ && it != Screen.QUIZ_RESULTS }
-                    .forEach { screen ->
+            if (currentRoute != "${Screen.FILE_VIEWER.route}/{fileId}") {
+                NavigationBar {
+                    Screen.entries
+                        .filter {
+                            it != Screen.QUIZ &&
+                                    it != Screen.QUIZ_RESULTS &&
+                                    it != Screen.FILE_VIEWER
+                        }
+                        .forEach { screen ->
 
 
-                        NavigationBarItem(
-                            selected = currentRoute == screen.route,
+                            NavigationBarItem(
+                                selected = currentRoute == screen.route,
 
-                            onClick = {
-                                navController.navigate(screen.route) {
-                                    popUpTo(
-                                        navController.graph.findStartDestination().id
-                                    ) {
-                                        saveState = true
+                                onClick = {
+                                    navController.navigate(screen.route) {
+                                        popUpTo(
+                                            navController.graph.findStartDestination().id
+                                        ) {
+                                            saveState = true
+                                        }
+
+                                        launchSingleTop = true
+                                        restoreState = true
                                     }
+                                },
 
-                                    launchSingleTop = true
-                                    restoreState = true
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(screen.icon),
+                                        contentDescription = null
+                                    )
+                                },
+
+                                label = {
+                                    Text(stringResource(screen.title))
                                 }
-                            },
-
-                            icon = {
-                                Icon(
-                                    painter = painterResource(screen.icon),
-                                    contentDescription = null
-                                )
-                            },
-
-                            label = {
-                                Text(stringResource(screen.title))
-                            }
-                        )
-                    }
+                            )
+                        }
+                }
             }
         }
     ) { innerPadding ->
@@ -118,7 +129,14 @@ fun AppNavigation() {
             }
 
             composable(Screen.FILES.route) {
-                FileScreen(libraryViewModel = libraryViewModel)
+                FileScreen(
+                    libraryViewModel = libraryViewModel,
+                    onFileSelected = { fileId ->
+                        navController.navigate(
+                        "${Screen.FILE_VIEWER.route}/${Uri.encode(fileId)}"
+                        )
+                    }
+                )
             }
 
             composable(Screen.AI_TOOLS.route) {
@@ -226,6 +244,61 @@ fun AppNavigation() {
                     )
                 } else {
                     Text("Quiz not found")
+                }
+            }
+
+            composable(
+                route = "${Screen.FILE_VIEWER.route}/{fileId}",
+                arguments = listOf(
+                    navArgument("fileId") {
+                        type = NavType.StringType
+                    }
+                )
+            ) { backStackEntry ->
+
+                val fileId = backStackEntry.arguments
+                    ?.getString("fileId")
+
+                val file = libraryViewModel.files.find {
+                    it.id == fileId
+                }
+
+                when {
+                    libraryViewModel.isLoading -> {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
+                    }
+
+                    file != null -> {
+                        FileViewerScreen(
+                            file = file,
+                            onBack = {
+                                navController.popBackStack()
+                            }
+                        )
+                    }
+
+                    else -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(16.dp)
+                        ) {
+                            Text("File not found or unable to laod library.")
+
+                            TextButton(
+                                onClick = {
+                                    navController.popBackStack()
+                                }
+                            ) {
+                                Text("Back")
+                            }
+                        }
+                    }
                 }
             }
         }

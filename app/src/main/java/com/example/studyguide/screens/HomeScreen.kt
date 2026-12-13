@@ -1,5 +1,6 @@
 package com.example.studyguide.screens
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
@@ -19,12 +20,16 @@ import com.example.studyguide.components.OverviewCard
 import com.example.studyguide.components.RecentFileCard
 import com.example.studyguide.viewModels.LibraryViewModel
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.Button
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 
 
 @Composable
     fun HomeScreen(
-        libraryViewModel: LibraryViewModel
+    scrollState: ScrollState = rememberScrollState(),
+    libraryViewModel: LibraryViewModel
     ) {
 
         //shared data
@@ -35,6 +40,7 @@ import androidx.compose.ui.res.stringResource
             modifier = Modifier
                 .fillMaxSize()
                 .padding(20.dp)
+                .verticalScroll(scrollState)
         ) { //start of outer column
 
             //header
@@ -121,6 +127,13 @@ import androidx.compose.ui.res.stringResource
                 lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier.fillMaxWidth()
             )
+            Button(
+                onClick = {
+                    //nothing - just for demo
+                }
+            ) {
+                Text("Join Class")
+            }
 
 
         } // end of starter column
