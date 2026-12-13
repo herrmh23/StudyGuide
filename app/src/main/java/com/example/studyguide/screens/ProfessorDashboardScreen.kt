@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.util.Log
 
 @Composable
 fun ProfessorDashboardScreen(
@@ -61,10 +62,12 @@ fun ProfessorDashboardScreen(
                             } else {
                                 duplicateCount++
                             }
-                        } catch (e: Exception) {
+                        } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
                             failedCount++
+
+                            Log.e("ResultImport", "Failed to import result", e)
                         }
                     }
 
@@ -111,7 +114,7 @@ fun ProfessorDashboardScreen(
             )
 
             DashboardOverviewCard(
-                label = "Submissios",
+                label = "Submissions",
                 value = quizResultsViewModel.results.size.toString(),
                 modifier = Modifier.weight(1f)
             )

@@ -307,7 +307,7 @@ fun QuizQuestionScreen(quiz: Quiz,
                                     studentName = userProfile.name,
                                     score = finalScore,
                                     totalQuestions = quiz.questions.size,
-                                    selectedAnsweres = selectedAnswers.toMap()
+                                    selectedAnswers = selectedAnswers.toMap()
                                 )
 
                                 isSubmitted = true

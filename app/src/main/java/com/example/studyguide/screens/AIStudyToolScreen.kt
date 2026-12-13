@@ -47,8 +47,8 @@ import com.example.studyguide.utils.QuizFileManager
 fun AIStudyToolsScreen(
     libraryViewModel: LibraryViewModel,
     studyToolsViewModel: StudyToolsViewModel,
-    onQuizGenerated: () -> Unit,
-    onProfessorDashboard: () -> Unit
+    onQuizGenerated: () -> Unit
+    //onProfessorDashboard: () -> Unit
 ) {
 
 
@@ -321,52 +321,58 @@ fun AIStudyToolsScreen(
         }
 
         //professor dashboard
-        OutlinedButton(
-            onClick = onProfessorDashboard,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Professor Dashbaord")
-        }
-    }
+//        OutlinedButton(
+//            onClick = onProfessorDashboard,
+//            modifier = Modifier.fillMaxWidth()
+//        ) {
+//            Text("Professor Dashbaord")
+//        }
+//    }
 
-    if (showQuestionCount) {
-        val questionCount = questionCountInput.toIntOrNull()
-            ?.takeIf { it in 1..MAX_QUIZ_QUESTIONS }
+        if (showQuestionCount) {
+            val questionCount = questionCountInput.toIntOrNull()
+                ?.takeIf { it in 1..MAX_QUIZ_QUESTIONS }
 
-        AlertDialog(
-            onDismissRequest = { showQuestionCount = false },
-            title = { Text(stringResource(R.string.quiz_question_count)) },
-            text = {
-                OutlinedTextField(
-                    value = questionCountInput,
-                    onValueChange = { questionCountInput = it },
-                    label = { Text(stringResource(R.string.quiz_question_count)) },
-                    supportingText = {
-                        Text(stringResource(R.string.quiz_question_count_range, MAX_QUIZ_QUESTIONS))
-                    },
-                    isError = questionCountInput.isNotEmpty() && questionCount == null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = toolsEnabled && questionCount != null,
-                    onClick = {
-                        val count = questionCount ?: return@TextButton
-                        showQuestionCount = false
-                        awaitingQuiz = true
-                        studyToolsViewModel.generateQuiz(selectedFiles, count)
+            AlertDialog(
+                onDismissRequest = { showQuestionCount = false },
+                title = { Text(stringResource(R.string.quiz_question_count)) },
+                text = {
+                    OutlinedTextField(
+                        value = questionCountInput,
+                        onValueChange = { questionCountInput = it },
+                        label = { Text(stringResource(R.string.quiz_question_count)) },
+                        supportingText = {
+                            Text(
+                                stringResource(
+                                    R.string.quiz_question_count_range,
+                                    MAX_QUIZ_QUESTIONS
+                                )
+                            )
+                        },
+                        isError = questionCountInput.isNotEmpty() && questionCount == null,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = toolsEnabled && questionCount != null,
+                        onClick = {
+                            val count = questionCount ?: return@TextButton
+                            showQuestionCount = false
+                            awaitingQuiz = true
+                            studyToolsViewModel.generateQuiz(selectedFiles, count)
+                        }
+                    ) { Text(stringResource(R.string.generate_quiz)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showQuestionCount = false }) {
+                        Text(stringResource(R.string.cancel))
                     }
-                ) { Text(stringResource(R.string.generate_quiz)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showQuestionCount = false }) {
-                    Text(stringResource(R.string.cancel))
                 }
-            }
-        )
-    }
+            )
+        }
 
+    }
 }

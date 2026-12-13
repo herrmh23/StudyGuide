@@ -1,5 +1,6 @@
 package com.example.studyguide.navigation
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,8 +25,11 @@ import com.example.studyguide.models.QuizSource
 import com.example.studyguide.screens.AIToolScreens.QuizQuestionScreen
 import com.example.studyguide.screens.SettingsScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import com.example.studyguide.models.UserProfile
 import com.example.studyguide.screens.ProfessorDashboardScreen
+import com.example.studyguide.screens.QuizResultsScreen
 import com.example.studyguide.viewModels.LibraryViewModel
 import com.example.studyguide.viewModels.ProfileViewModel
 import com.example.studyguide.viewModels.QuizResultsViewModel
@@ -37,13 +41,16 @@ enum class Screen(val route: String, val title: Int, val icon: Int) {
     HOME("home", R.string.home, R.drawable.ic_home),
     FILES("files", R.string.navigation_files, R.drawable.ic_folder),
     AI_TOOLS("ai_tools", R.string.navigation_ai_tools, R.drawable.ic_ai),
+    PROFFESSOR_DASHBOARD("professor_dashboard", R.string.professor_dashboard, R.drawable.ic_professor),
     SETTINGS("settings", R.string.settings, R.drawable.ic_settings),
 
-    PROFFESSOR_DASHBOARD("professor_dashboard", R.string.professor_dashboard, R.drawable.ic_professor),
+
 
     //temporary for testing purposes
     //for some reason this is still in use
     QUIZ("quiz", R.string.settings, R.drawable.ic_chevron),
+
+    QUIZ_RESULTS("quiz_results", R.string.quiz_results,R.drawable.ic_professor )
 }
 
 @Composable
@@ -65,7 +72,7 @@ fun AppNavigation() {
         bottomBar = {
             NavigationBar {
                 Screen.entries
-                    .filter { it != Screen.QUIZ }
+                    .filter { it != Screen.QUIZ && it != Screen.QUIZ_RESULTS }
                     .forEach { screen ->
 
 
@@ -122,12 +129,12 @@ fun AppNavigation() {
                         navController.navigate(Screen.QUIZ.route) {
                             launchSingleTop = true
                         }
-                    },
-                    onProfessorDashboard = {
-                        navController.navigate(
-                            Screen.PROFFESSOR_DASHBOARD.route
-                        )
                     }
+//                    onProfessorDashboard = {
+//                        navController.navigate(
+//                            Screen.PROFFESSOR_DASHBOARD.route
+//                        )
+//                    }
                 )
             }
 
@@ -183,18 +190,44 @@ fun AppNavigation() {
             }
 
             //Professor Dashboard
-        composable(Screen.PROFFESSOR_DASHBOARD.route) {
-            ProfessorDashboardScreen(
-                quizResultsViewModel = quizResultsViewModel,
-                onQuizSelected = {
-                    quizId ->
-                    //coming soon
-                },
-                onBack = {
-                    navController.popBackStack()
+            composable(Screen.PROFFESSOR_DASHBOARD.route) {
+                ProfessorDashboardScreen(
+                    quizResultsViewModel = quizResultsViewModel,
+                    onQuizSelected = { quizId ->
+                        navController.navigate(
+                            "${Screen.QUIZ_RESULTS.route}/${Uri.encode(quizId)}"
+                        )
+                    },
+                    onBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(
+                route = "${Screen.QUIZ_RESULTS.route}/{quizId}",
+                arguments = listOf(
+                    navArgument("quizId") {
+                        type = NavType.StringType
+                    }
+                )
+            ) { backStackEntry ->
+
+                val quizId = backStackEntry.arguments
+                    ?.getString("quizId")
+
+                if(quizId != null) {
+                    QuizResultsScreen(
+                        quizId = quizId,
+                        quizResultsViewModel = quizResultsViewModel,
+                        onBack = {
+                            navController.popBackStack()
+                        }
+                    )
+                } else {
+                    Text("Quiz not found")
                 }
-            )
-        }
+            }
         }
     }
 }

@@ -13,7 +13,7 @@ import kotlin.math.roundToInt
 @Composable
 fun QuizResultsCard(
     results: List<QuizResult>,
-    onClick: () -> Unit
+    onClick: (() -> Unit)? = null
 ) {
     if(results.isEmpty()) return
 
@@ -26,11 +26,16 @@ fun QuizResultsCard(
 
     val average = percentages.average().roundToInt()
     val highest = percentages.max().roundToInt()
-    val lifecycleOwner = percentages.min().roundToInt()
+    val lowest = percentages.min().roundToInt()
 
     OutlinedCard(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth()
+        onClick = { onClick?.invoke() },
+        enabled = onClick != null,
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.outlinedCardColors(
+            disabledContentColor = MaterialTheme.colorScheme.onSurface,
+            disabledContainerColor = MaterialTheme.colorScheme.surface
+        )
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -52,9 +57,9 @@ fun QuizResultsCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                ResultStatistic("Average", "average%")
-                ResultStatistic("Highest", "highest%")
-                ResultStatistic("Lowest", "lowest%")
+                ResultStatistic("Average", "$average%")
+                ResultStatistic("Highest", "$highest%")
+                ResultStatistic("Lowest", "$lowest%")
             }
         }
     }
