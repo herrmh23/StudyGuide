@@ -14,11 +14,17 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.example.studyguide.network.AIService
 import kotlinx.coroutines.CancellationException
+import com.example.studyguide.models.AITemplates.FlashcardDeck
+import com.example.studyguide.models.AITemplates.MAX_FLASHCARDS
+import android.util.Log
 
 class StudyToolsViewModel : ViewModel() {
 
     var generatedQuiz by mutableStateOf<Quiz?>(null)
             private set
+
+    var generatedFlashcards by mutableStateOf<FlashcardDeck?>(null)
+        private set
 
     var quizSource by mutableStateOf<QuizSource?>(null)
         private set
@@ -65,16 +71,70 @@ class StudyToolsViewModel : ViewModel() {
         }
     }
 
+    fun generateFlashcards(
+        selectedFiles: List<StudyFile>,
+        cardCount: Int
+    ) {
+
+        if (selectedFiles.isEmpty() || isGenerating) return
+
+        if (cardCount !in 1..MAX_FLASHCARDS) {
+            generationError = "Invalid flashcard count"
+            return
+        }
+
+        clearFlashcards()
+        generationError = null
+        isGenerating = true
+
+        generationJob = viewModelScope.launch {
+
+            try {
+
+                generatedFlashcards = AIService.generateFlashcards(
+                    selectedFiles,
+                    cardCount
+                )
+
+                Log.d(
+                    "FlashcardDebug",
+                    "Generated ${generatedFlashcards?.cards?.size} flashcards"
+                )
+
+            } catch (error: CancellationException) {
+
+                throw error
+
+            } catch (error: Exception) {
+
+                generationError = error.message
+                    ?: "Failed to generate flashcards"
+
+                Log.e("FlashcardDebug", "Generation failed", error)
+
+            } finally {
+
+                isGenerating = false
+
+            }
+        }
+    }
+
     fun cancelGeneration() {
         generationJob?.cancel()
         generationJob = null
         isGenerating = false
         clearQuiz()
+        clearFlashcards()
     }
 
     private fun clearQuiz() {
         generatedQuiz = null
         quizSource = null
+    }
+
+    private fun clearFlashcards() {
+        generatedFlashcards = null
     }
 
     fun clearError() {

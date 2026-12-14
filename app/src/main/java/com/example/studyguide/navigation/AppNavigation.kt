@@ -37,6 +37,7 @@ import com.example.studyguide.viewModels.ProfileViewModel
 import com.example.studyguide.viewModels.QuizResultsViewModel
 import com.example.studyguide.viewModels.StudyToolsViewModel
 import com.example.studyguide.screens.FileViewerScreen
+import com.example.studyguide.screens.AIToolScreens.FlashcardScreen
 
 
 
@@ -49,13 +50,14 @@ enum class Screen(val route: String, val title: Int, val icon: Int) {
 
 
 
-    //temporary for testing purposes
-    //for some reason this is still in use
+    //excluded from the bottom bar
     QUIZ("quiz", R.string.settings, R.drawable.ic_chevron),
 
     QUIZ_RESULTS("quiz_results", R.string.quiz_results,R.drawable.ic_professor ),
 
-    FILE_VIEWER("file_viewer", R.string.navigation_files, R.drawable.ic_document)
+    FILE_VIEWER("file_viewer", R.string.navigation_files, R.drawable.ic_document),
+
+    FLASHCARDS("flashcards", R.string.navigation_ai_tools, R.drawable.ic_ai)
 }
 
 @Composable
@@ -75,13 +77,16 @@ fun AppNavigation() {
 
     Scaffold(
         bottomBar = {
-            if (currentRoute != "${Screen.FILE_VIEWER.route}/{fileId}") {
+            //hides bottom bar in certain screens
+            if (currentRoute != "${Screen.FILE_VIEWER.route}/{fileId}" &&
+                currentRoute != Screen.FLASHCARDS.route) {
                 NavigationBar {
                     Screen.entries
                         .filter {
                             it != Screen.QUIZ &&
                                     it != Screen.QUIZ_RESULTS &&
-                                    it != Screen.FILE_VIEWER
+                                    it != Screen.FILE_VIEWER &&
+                                    it != Screen.FLASHCARDS
                         }
                         .forEach { screen ->
 
@@ -143,16 +148,19 @@ fun AppNavigation() {
                 AIStudyToolsScreen(
                     libraryViewModel = libraryViewModel,
                     studyToolsViewModel = studyToolsViewModel,
+
                     onQuizGenerated = {
                         navController.navigate(Screen.QUIZ.route) {
                             launchSingleTop = true
                         }
+                    },
+
+                    onFlashcardsGenerated = {
+                        navController.navigate(Screen.FLASHCARDS.route) {
+                            launchSingleTop = true
+                        }
                     }
-//                    onProfessorDashboard = {
-//                        navController.navigate(
-//                            Screen.PROFFESSOR_DASHBOARD.route
-//                        )
-//                    }
+
                 )
             }
 
@@ -202,6 +210,42 @@ fun AppNavigation() {
                                             QuizSource.GENERATED
                                 )
                             }
+                        }
+                    }
+                }
+            }
+
+            composable(Screen.FLASHCARDS.route) {
+
+                val deck = studyToolsViewModel.generatedFlashcards
+
+                val exitFlashcards: () -> Unit = {
+                    navController.popBackStack(
+                        Screen.AI_TOOLS.route,
+                        inclusive = false
+                    )
+                }
+
+                if (deck != null) {
+
+                    FlashcardScreen(
+                        deck = deck,
+                        onExit = exitFlashcards
+                    )
+
+                } else {
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+
+                        Text("No flashcards have been generated.")
+
+                        TextButton(onClick = exitFlashcards) {
+                            Text("Back")
                         }
                     }
                 }

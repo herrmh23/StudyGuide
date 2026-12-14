@@ -1,5 +1,6 @@
 package com.example.studyguide.screens
 
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
@@ -42,17 +43,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.studyguide.utils.QuizFileManager
+import com.example.studyguide.models.AITemplates.MAX_FLASHCARDS
 
 @Composable
 fun AIStudyToolsScreen(
     libraryViewModel: LibraryViewModel,
     studyToolsViewModel: StudyToolsViewModel,
-    onQuizGenerated: () -> Unit
-    //onProfessorDashboard: () -> Unit
+    onQuizGenerated: () -> Unit,
+    onFlashcardsGenerated: () -> Unit
 ) {
 
 
-    val folders = libraryViewModel.folders
+    //val folders = libraryViewModel.folders
     val files = libraryViewModel.files
 
     var showMaterialSelection by remember {
@@ -86,6 +88,19 @@ fun AIStudyToolsScreen(
 
     var showQuestionCount by rememberSaveable { mutableStateOf(false) }
     var questionCountInput by rememberSaveable { mutableStateOf("") }
+
+    val generatedFlashcards = studyToolsViewModel.generatedFlashcards
+    var awaitingFlashcards by remember {
+        mutableStateOf(false)
+    }
+
+    var showFlashcardCount by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var flashcardCountInput by rememberSaveable {
+        mutableStateOf("10")
+    }
 
     val generationError = studyToolsViewModel.generationError
 
@@ -127,11 +142,29 @@ fun AIStudyToolsScreen(
         }
     }
 
+    LaunchedEffect(generatedFlashcards, awaitingFlashcards) {
+
+        Log.d(
+            "FlashcardDebug",
+            "Deck exists: ${generatedFlashcards != null}, " +
+                    "Awaiting flashcards: $awaitingFlashcards"
+        )
+
+        if (generatedFlashcards != null && awaitingFlashcards) {
+
+            Log.d("FlashcardDebug", "Navigating to flashcard screen")
+
+            awaitingFlashcards = false
+            onFlashcardsGenerated()
+        }
+    }
+
     if (generationError != null) {
 
         AlertDialog(
             onDismissRequest = {
                 awaitingQuiz = false
+                awaitingFlashcards = false
                 studyToolsViewModel.clearError()
             },
             title = {
@@ -144,6 +177,7 @@ fun AIStudyToolsScreen(
                 TextButton(
                     onClick = {
                         awaitingQuiz = false
+                        awaitingFlashcards = false
                         studyToolsViewModel.clearError()
                     }
                 ) {
@@ -159,14 +193,20 @@ fun AIStudyToolsScreen(
 
         val cancelGeneration: () -> Unit = {
             awaitingQuiz = false
+            awaitingFlashcards = false
             studyToolsViewModel.cancelGeneration()
         }
 
         BackHandler(onBack = cancelGeneration)
 
         GenerationLoadingScreen(
-            title = "Generating Quiz",
-            description = "Analyzing your learning materials and creating practice questions.",
+            title =
+                if(awaitingFlashcards) "Generating Flashcards"
+                else "Generating Quiz",
+
+            description =
+                if(awaitingFlashcards) "Analyzing your learning materials and flashcards."
+                else "Analyzing your learning materials and creating practice questions.",
             onCancel = cancelGeneration
         )
 
@@ -282,19 +322,14 @@ fun AIStudyToolsScreen(
         Spacer(modifier = Modifier.height(20.dp))
 
         Button(
-            onClick = { /* TODO */ },
-            enabled = toolsEnabled,
+            onClick = {
+                flashcardCountInput = "10"
+                showFlashcardCount = true
+            },
+            enabled = toolsEnabled && !isGenerating,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Generate Summary")
-        }
-
-        Button(
-            onClick = { /* TODO */ },
-            enabled = toolsEnabled,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Generate Study Guide")
+            Text("Generate flashcards")
         }
 
         //generate new AI quiz button
@@ -369,6 +404,73 @@ fun AIStudyToolsScreen(
                 dismissButton = {
                     TextButton(onClick = { showQuestionCount = false }) {
                         Text(stringResource(R.string.cancel))
+                    }
+                }
+            )
+        }
+        if (showFlashcardCount) {
+
+            val cardCount = flashcardCountInput.toIntOrNull()
+                ?.takeIf { it in 1..MAX_FLASHCARDS }
+
+            AlertDialog(
+                onDismissRequest = {
+                    showFlashcardCount = false
+                },
+
+                title = {
+                    Text("Flashcard Count")
+                },
+
+                text = {
+                    OutlinedTextField(
+                        value = flashcardCountInput,
+                        onValueChange = {
+                            flashcardCountInput = it
+                        },
+                        label = {
+                            Text("Number of Flashcards")
+                        },
+                        supportingText = {
+                            Text("Enter a number between 1 and $MAX_FLASHCARDS")
+                        },
+                        isError = flashcardCountInput.isNotEmpty()
+                                && cardCount == null,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number
+                        ),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                },
+
+                confirmButton = {
+                    TextButton(
+                        enabled = toolsEnabled && cardCount != null,
+                        onClick = {
+                            val count = cardCount ?: return@TextButton
+
+                            showFlashcardCount = false
+                            awaitingQuiz = false
+                            awaitingFlashcards = true
+
+                            studyToolsViewModel.generateFlashcards(
+                                selectedFiles,
+                                count
+                            )
+                        }
+                    ) {
+                        Text("Generate")
+                    }
+                },
+
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            showFlashcardCount = false
+                        }
+                    ) {
+                        Text("Cancel")
                     }
                 }
             )

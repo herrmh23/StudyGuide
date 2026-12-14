@@ -14,6 +14,8 @@ import okhttp3.RequestBody.Companion.asRequestBody
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import com.example.studyguide.models.AITemplates.FlashcardDeck
+import com.example.studyguide.models.AITemplates.MAX_FLASHCARDS
 
 object AIService {
 
@@ -80,6 +82,63 @@ object AIService {
                 "The server returned ${quiz.questions.size} questions. Try requesting fewer questions."
             }
             quiz.copy(questions = quiz.questions.take(questionCount))
+        }
+    }
+
+
+    suspend fun generateFlashcards(
+        selectedFiles: List<StudyFile>,
+        cardCount: Int
+    ): FlashcardDeck = withContext(Dispatchers.IO) {
+
+        require(cardCount in 1..MAX_FLASHCARDS)
+        require(selectedFiles.isNotEmpty())
+
+        val requestBody = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart("card_count", cardCount.toString())
+
+        for (studyFile in selectedFiles) {
+
+            val file = File(studyFile.filePath)
+
+            if (!file.exists()) {
+                throw Exception("File not found: ${studyFile.name}")
+            }
+
+            requestBody.addFormDataPart(
+                "files",
+                studyFile.name,
+                file.asRequestBody(
+                    studyFile.mimeType.toMediaTypeOrNull()
+                )
+            )
+        }
+
+        val request = Request.Builder()
+            .url("$BASE_URL/generate-flashcards")
+            .post(requestBody.build())
+            .build()
+
+        client.newCall(request).execute().use { response ->
+
+            val responseBody = response.body?.string()
+                ?: throw Exception("Empty server response")
+
+            if (!response.isSuccessful) {
+                throw Exception("Server error: $responseBody")
+            }
+
+            val deck = gson.fromJson(
+                responseBody,
+                FlashcardDeck::class.java
+            ) ?: throw Exception("Invalid flashcard response")
+
+            check(deck.cards.size == cardCount) {
+                "The server returned an incorrect number of flashcards."
+            }
+
+            deck
         }
     }
 }
