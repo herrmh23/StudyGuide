@@ -12,6 +12,7 @@ import com.example.studyguide.R
 import com.example.studyguide.components.PdfViewer
 import com.example.studyguide.components.TextFileViewer
 import com.example.studyguide.models.StudyFile
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -19,6 +20,29 @@ fun FileViewerScreen(
     file: StudyFile,
     onBack: () -> Unit
 ) {
+
+    val localFile = File(file.filePath)
+
+    if (!localFile.isFile || localFile.length() == 0L) {
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("This file is missing or empty.")
+
+            Text("Please remove it and import it again.")
+
+            TextButton(onClick = onBack) {
+                Text("Go Back")
+            }
+        }
+
+        return
+    }
 
     Scaffold(
         topBar = {
